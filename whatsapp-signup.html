@@ -62,7 +62,7 @@
 
       <div class="ok-box">
         <b>Cleared:</b>
-        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live at <span class="mono">https://ummemajeedchaitgpt.app.n8n.cloud/webhook/8b9eb5ec-d461-474e-8cf2-a14821b90eac/webhook</span> — <b>messages</b>, <b>history</b>, <b>smb_app_state_sync</b> and <b>smb_message_echoes</b> are all subscribed.</p>
+        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live — the callback URL is in the Meta dashboard (Webhooks section). <b>messages</b>, <b>history</b>, <b>smb_app_state_sync</b> and <b>smb_message_echoes</b> are all subscribed.</p>
       </div>
 
       <h2>1. Launch Embedded Signup (test)</h2>
@@ -85,7 +85,7 @@
 
       <h2>4. Onboarding your own number — your steps only</h2>
       <ol>
-        <li>In the flow, choose “A number on the WhatsApp Business app” (your existing number +92 329 9642616).</li>
+        <li>In the flow, choose “A number on the WhatsApp Business app” (your existing number).</li>
         <li>A Facebook Business message arrives on your phone: <b>Connect → Connect to the Business Platform → Confirm</b>.</li>
         <li>Choose whether to share chat history (sharing is better — the warm leads live on this number).</li>
         <li>Scan the QR code, choose the portfolio, Finish.</li>
@@ -168,7 +168,7 @@ window.addEventListener('message', (event) =&gt; {
     }
     FB.login(function(response) {
       if (response.authResponse) {
-        document.getElementById('signup-log').textContent = 'Code received. Send this code to the backend (n8n) to exchange it for a token.\n' + JSON.stringify(response.authResponse, null, 2);
+        document.getElementById('signup-log').textContent = 'Code received. Send this code to the backend (n8n) to exchange it for a token. The code itself is never shown on this page.';
       } else {
         document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
       }
