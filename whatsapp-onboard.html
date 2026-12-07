@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>WhatsApp Embedded Signup — Test | Ahmad Ali</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0f0f12; color: #f4f4f5; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+  .card { width: 100%; max-width: 560px; background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 28px; }
+  .badge { display: inline-block; background: rgba(230,168,23,.15); border: 1px solid #e6a817; color: #f5c542; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; }
+  h1 { font-size: 22px; margin: 14px 0 8px; }
+  p { font-size: 14.5px; line-height: 1.6; color: #a1a1aa; margin: 8px 0; }
+  p b { color: #f4f4f5; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+  button { background: #1877f2; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font-family: inherit; font-size: 16px; font-weight: 700; height: 48px; padding: 0 28px; margin-top: 16px; width: 100%; }
+  button:hover { background: #166fe5; }
+  #signup-log { background: #0d1117; border: 1px solid #30363d; border-radius: 12px; padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #e6edf3; white-space: pre-wrap; min-height: 48px; margin-top: 16px; }
+  .foot { margin-top: 18px; font-size: 13px; }
+  .foot a { color: #a78bfa; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">TEST ONLY</span>
+    <h1>WhatsApp Embedded Signup</h1>
+    <p>App Review is still pending, so this page is for testing only. App ID <span class="mono">4618053455115557</span>. ES Config <span class="mono">1022897556912542</span>. Coexistence flow (existing number).</p>
+    <p><b>Before this button works:</b> in the Meta app, Facebook Login for Business &rarr; Settings &rarr; &ldquo;Login with the JavaScript SDK&rdquo; must be <b>Yes</b>, and <span class="mono">ahmadali810.github.io</span> must be in the domain allow list.</p>
+    <button id="launchBtn" onclick="launchWhatsAppSignup()">Login with Facebook</button>
+    <div id="signup-log">Session info will appear here (WABA ID and Phone Number ID) once the flow completes.</div>
+    <p class="foot">Full checklist and phone steps: <a href="whatsapp-signup.html">whatsapp-signup.html</a></p>
+  </div>
+
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+<script>
+  window.fbAsyncInit = function() {
+    FB.init({ appId: '4618053455115557', autoLogAppEvents: true, xfbml: true, version: 'v27.0' });
+  };
+  window.addEventListener('message', (event) => {
+    if (event.origin !== "https://www.facebook.com") return;
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === 'WA_EMBEDDED_SIGNUP') {
+        document.getElementById('signup-log').textContent = JSON.stringify(data, null, 2);
+      }
+    } catch { /* ignore */ }
+  });
+  function launchWhatsAppSignup() {
+    if (typeof FB === 'undefined') {
+      document.getElementById('signup-log').textContent = 'Facebook SDK is still loading — refresh the page and try again.';
+      return;
+    }
+    FB.login(function(response) {
+      if (response.authResponse) {
+        document.getElementById('signup-log').textContent = 'Code received. Send this code to the backend (n8n) to exchange it for a token. The code itself is never shown on this page.';
+      } else {
+        document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
+      }
+    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
+  }
+</script>
+</body>
+</html>
