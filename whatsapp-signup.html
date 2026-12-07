@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,">
+<title>WhatsApp Embedded Signup — Test Launch | Ahmad Ali</title>
+<meta name="description" content="Test page for WhatsApp Embedded Signup (Coexistence onboarding) for Ahmad Ali's Tech Provider app. Test only — app review is still pending.">
+<meta name="author" content="Ahmad Ali">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#7C3AED">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .test-banner{background:rgba(230,168,23,.14);border:1px solid #e6a817;border-radius:16px;padding:18px 20px;margin:0 0 14px}
+  .test-banner b{color:#f5c542}
+  .test-banner p{margin:6px 0 0;font-size:14.5px}
+  .ok-box{background:rgba(46,158,91,.14);border:1px solid #2e9e5b;border-radius:16px;padding:18px 20px;margin:0 0 14px}
+  .ok-box p{margin:6px 0 0;font-size:14.5px}
+  .todo-box{background:rgba(124,58,237,.14);border:1px solid rgba(167,139,250,.35);border-radius:16px;padding:18px 20px;margin:0 0 14px}
+  .todo-box p{margin:6px 0 0;font-size:14.5px}
+  .signup-code{background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:13px;color:#e6edf3;white-space:pre}
+  #signup-log{background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#e6edf3;white-space:pre-wrap;min-height:48px}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:13.5px;word-break:break-all}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">A</span><span>Ahmad Ali<small>AI Automation Engineer</small></span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="services.html">Services</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a class="btn btn-primary" href="https://calendly.com/vornexia4/15min" target="_blank" rel="noopener">Book Appointment →</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="kicker">WhatsApp Business Platform — Test</span>
+      <h1>Embedded Signup — Test Launch</h1>
+      <p>This page launches the WhatsApp Embedded Signup flow for testing the Tech Provider app. It is a test page, not a customer page. App ID 4618053455115557. ES Config 1022897556912542 (created Dec 7, 2026, never expires).</p>
+      <p class="small" style="margin-top:14px">Last updated: December 2026</p>
+    </div>
+  </section>
+
+  <section class="section-sm" style="padding-top:0">
+    <div class="wrap legal">
+      <div class="test-banner">
+        <b>TEST ONLY — App Review is still pending.</b>
+        <p>The Meta dashboard says: “You cannot use this app in production until app review is completed.” Production onboarding only happens after approval. For testing, users must be added manually in App Roles.</p>
+      </div>
+
+      <div class="ok-box">
+        <b>Cleared:</b>
+        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live at <span class="mono">https://ummemajeedchaitgpt.app.n8n.cloud/webhook/8b9eb5ec-d461-474e-8cf2-a14821b90eac/webhook</span> — only the <b>messages</b> field is subscribed.</p>
+      </div>
+
+      <h2>1. Launch Embedded Signup (test)</h2>
+      <p>Click the button to open the Facebook Login for Business popup. ES Version v4, Session Info Version 3, feature <span class="mono">whatsapp_business_app_onboarding</span> — the existing-number (Coexistence) flow. When the flow completes, the session info (WABA ID and Phone Number ID) appears in the box below.</p>
+      <p><button class="btn btn-primary" id="launchBtn" onclick="launchWhatsAppSignup()" style="border:0;cursor:pointer">Login with Facebook</button></p>
+      <p>Direct link (same flow, Meta-hosted): <a href="https://business.facebook.com/messaging/whatsapp/onboard/?app_id=4618053455115557&amp;config_id=1022897556912542&amp;extras=%7B%22sessionInfoVersion%22%3A%223%22%2C%22version%22%3A%22v4%22%7D" target="_blank" rel="noopener">Meta-hosted Embedded Signup landing page</a></p>
+      <div id="signup-log">Session info will appear here (WABA ID and Phone Number ID) once the flow completes.</div>
+
+      <h2>2. Before this button works — allow-list this domain</h2>
+      <p>Meta only returns access tokens to authorized domains. Add <span class="mono">ahmadali810.github.io</span> to the app’s allow list (App Dashboard → Facebook Login for Business → Manage Domains) and enable Login with the JavaScript SDK. Until then the login popup will fail. Only https pages are supported.</p>
+
+      <h2>3. Webhook — 3 fields still to subscribe</h2>
+      <div class="todo-box">
+        <p><b>messages</b> — Subscribed</p>
+        <p><b>history</b> — Unsubscribed — subscribe before Coexistence onboarding, or history will not sync</p>
+        <p><b>smb_app_state_sync</b> — Unsubscribed</p>
+        <p><b>smb_message_echoes</b> — Unsubscribed</p>
+        <p>Subscribe these in the App Dashboard → Webhooks. This step needs the Meta dashboard in Ahmad’s own Chrome (Lahore location and login) — the cloud browser would look like a new device and location.</p>
+      </div>
+
+      <h2>4. Onboarding your own number — your steps only</h2>
+      <ol>
+        <li>In the flow, choose “A number on the WhatsApp Business app” (your existing number +92 329 9642616).</li>
+        <li>A Facebook Business message arrives on your phone: <b>Connect → Connect to the Business Platform → Confirm</b>.</li>
+        <li>Choose whether to share chat history (sharing is better — the warm leads live on this number).</li>
+        <li>Scan the QR code, choose the portfolio, Finish.</li>
+        <li>The provider syncs contacts and history within 24 hours — keep the WhatsApp Business app open.</li>
+      </ol>
+      <p><b>Never do this:</b> do not type the number into the API Setup “Add phone number” screen, do not delete the app account, and do not onboard through another provider — the number can get stuck there, and Meta does not support moving a number between providers.</p>
+
+      <h2>5. Code used on this page (as given by Meta)</h2>
+      <div class="signup-code">const fbLoginCallback = (response) =&gt; {
+  if (response.authResponse) {
+    const code = response.authResponse.code;
+    // Send this code to your backend first, then
+    // exchange it server-to-server for a token.
+    // Send the WABA and Phone IDs along with it.
+  }
+}
+
+const launchWhatsAppSignup = () =&gt; {
+  FB.login(fbLoginCallback, {
+    config_id: '1022897556912542',
+    response_type: 'code',
+    override_default_response_type: true,
+    extras: {"version":"v4",
+             "featureType":"whatsapp_business_app_onboarding"}
+  });
+}
+
+window.addEventListener('message', (event) =&gt; {
+  if (event.origin !== "https://www.facebook.com") return;
+  try {
+    const data = JSON.parse(event.data);
+    if (data.type === 'WA_EMBEDDED_SIGNUP') {
+      // WABA ID + Phone Number ID arrive here.
+    }
+  } catch { /* ignore */ }
+});</div>
+      <p class="small" style="margin-top:14px">The system user token is never written on this page. Create an Admin token in Business Settings with business_management, whatsapp_business_management and whatsapp_business_messaging permissions, and keep it out of any page.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div>
+      <a class="logo" href="index.html"><span class="logo-mark">A</span><span>Ahmad Ali<small>AI Automation Engineer</small></span></a>
+      <p class="small" style="max-width:340px;margin-top:12px">I build operating systems that handle leads end to end — so no enquiry waits, and no booking is lost.</p>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="services.html">Services</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="https://github.com/Ahmadali810/ai-automation-agents" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/ahmad-ali-93a75a384" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://calendly.com/vornexia4/15min" target="_blank" rel="noopener">Book a Call</a>
+    </div>
+  </div>
+  <div class="wrap"><p class="small" style="margin-top:20px">© 2026 Ahmad Ali. Built with HTML, CSS &amp; JavaScript — automation powered by n8n.</p></div>
+</footer>
+
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+<script>
+  window.fbAsyncInit = function() {
+    FB.init({ appId: '4618053455115557', autoLogAppEvents: true, xfbml: true, version: 'v27.0' });
+  };
+  window.addEventListener('message', (event) => {
+    if (event.origin !== "https://www.facebook.com") return;
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === 'WA_EMBEDDED_SIGNUP') {
+        document.getElementById('signup-log').textContent = JSON.stringify(data, null, 2);
+      }
+    } catch { /* ignore */ }
+  });
+  function launchWhatsAppSignup() {
+    if (typeof FB === 'undefined') {
+      document.getElementById('signup-log').textContent = 'Facebook SDK is still loading — refresh the page and try again.';
+      return;
+    }
+    FB.login(function(response) {
+      if (response.authResponse) {
+        document.getElementById('signup-log').textContent = 'Code received. Send this code to the backend (n8n) to exchange it for a token.\n' + JSON.stringify(response.authResponse, null, 2);
+      } else {
+        document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
+      }
+    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding"} });
+  }
+</script>
+<script src="main.js"></script>
+</body>
+</html>
