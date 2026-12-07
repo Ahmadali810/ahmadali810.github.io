@@ -62,7 +62,7 @@
 
       <div class="ok-box">
         <b>Cleared:</b>
-        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live at <span class="mono">https://ummemajeedchaitgpt.app.n8n.cloud/webhook/8b9eb5ec-d461-474e-8cf2-a14821b90eac/webhook</span> — only the <b>messages</b> field is subscribed.</p>
+        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live at <span class="mono">https://ummemajeedchaitgpt.app.n8n.cloud/webhook/8b9eb5ec-d461-474e-8cf2-a14821b90eac/webhook</span> — <b>messages</b>, <b>history</b>, <b>smb_app_state_sync</b> and <b>smb_message_echoes</b> are all subscribed.</p>
       </div>
 
       <h2>1. Launch Embedded Signup (test)</h2>
@@ -74,13 +74,13 @@
       <h2>2. Before this button works — allow-list this domain</h2>
       <p>Meta only returns access tokens to authorized domains. Add <span class="mono">ahmadali810.github.io</span> to the app’s allow list (App Dashboard → Facebook Login for Business → Manage Domains) and enable Login with the JavaScript SDK. Until then the login popup will fail. Only https pages are supported.</p>
 
-      <h2>3. Webhook — 3 fields still to subscribe</h2>
-      <div class="todo-box">
+      <h2>3. Webhook — done, the 3 fields are subscribed</h2>
+      <div class="ok-box">
         <p><b>messages</b> — Subscribed</p>
-        <p><b>history</b> — Unsubscribed — subscribe before Coexistence onboarding, or history will not sync</p>
-        <p><b>smb_app_state_sync</b> — Unsubscribed</p>
-        <p><b>smb_message_echoes</b> — Unsubscribed</p>
-        <p>Subscribe these in the App Dashboard → Webhooks. This step needs the Meta dashboard in Ahmad’s own Chrome (Lahore location and login) — the cloud browser would look like a new device and location.</p>
+        <p><b>history</b> — Subscribed</p>
+        <p><b>smb_app_state_sync</b> — Subscribed</p>
+        <p><b>smb_message_echoes</b> — Subscribed</p>
+        <p>These are the fields Coexistence onboarding needs for contacts and history sync. Two fields are still unsubscribed (<b>message_echoes</b> and <b>payment_events</b>) — neither is needed for onboarding your number.</p>
       </div>
 
       <h2>4. Onboarding your own number — your steps only</h2>
@@ -109,7 +109,8 @@ const launchWhatsAppSignup = () =&gt; {
     response_type: 'code',
     override_default_response_type: true,
     extras: {"version":"v4",
-             "featureType":"whatsapp_business_app_onboarding"}
+             "featureType":"whatsapp_business_app_onboarding",
+             "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}}
   });
 }
 
@@ -171,7 +172,7 @@ window.addEventListener('message', (event) =&gt; {
       } else {
         document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
       }
-    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding"} });
+    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
   }
 </script>
 <script src="main.js"></script>
