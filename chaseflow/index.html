@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ChaseFlow — Free Beta | Invoice Chasing &amp; Small Business Finance</title>
-<meta name="description" content="ChaseFlow free beta: chase overdue invoices, see money in and money out, and track profit. Demo data included. Your data stays in your browser."/>
+<meta name="description" content="ChaseFlow free beta: chase overdue invoices, see money in and money out, and track profit. Beta Testing data included. Your data stays in your browser."/>
 <meta name="theme-color" content="#7C3AED"/>
 <link rel="stylesheet" href="styles.css"/>
 </head>
@@ -13,237 +13,113 @@
   <div class="wrap topbar-in">
     <div class="brand">
       <span class="logo">ChaseFlow</span>
-      <span class="badge beta">Free beta</span>
-      <span class="badge demo">Demo data</span>
+      <span class="badge beta">Beta Testing</span>
+      <span class="badge free">100% free</span>
     </div>
     <div class="top-actions">
       <a class="btn btn-wa" href="https://wa.me/923299642616" target="_blank" rel="noopener">Send feedback on WhatsApp</a>
-      <button class="btn btn-ghost" id="resetBtn" type="button">Reset demo data</button>
+      <button class="btn btn-ghost" id="homeLoginBtn" type="button">Login</button>
+      <button class="btn btn-primary" id="homeGetStartedBtn" type="button">Get Started</button>
+      <button class="btn btn-primary" id="homeOpenAppBtn" type="button" hidden>Open app</button>
+      <button class="btn btn-ghost" id="homeLogoutBtn" type="button" hidden>Logout</button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h1>Invoice chasing &amp; finance, in one place</h1>
+    <h1>Stop chasing invoices by hand</h1>
     <p class="lede">ChaseFlow reminds customers about overdue invoices, shows money in and money out, and tracks profit month by month. This free beta runs entirely in your browser: nothing you enter leaves your device.</p>
-    <p class="biz">Business: <strong>Demo Trading Co</strong> <span class="muted">(demo business — replace it with your own invoices below)</span></p>
-    <nav class="tabs" role="tablist" aria-label="ChaseFlow screens">
-      <button class="tab active" data-screen="dashboard" role="tab" aria-selected="true" type="button">Dashboard</button>
-      <button class="tab" data-screen="finance" role="tab" aria-selected="false" type="button">Finance</button>
-      <button class="tab" data-screen="profit" role="tab" aria-selected="false" type="button">Profit</button>
-    </nav>
+    <div class="row">
+      <button class="btn btn-primary btn-lg" id="heroGetStartedBtn" type="button">Get Started — free beta</button>
+      <a class="btn btn-outline" href="#features">See what it does</a>
+    </div>
+    <p class="muted" id="backendStatusLine">Backend: checking&hellip;</p>
+    <p class="muted">No card. No install. Your invoices and expenses are stored only in this browser.</p>
   </section>
 
-  <!-- ============ DASHBOARD ============ -->
-  <section id="screen-dashboard" class="screen active">
+  <section id="features">
+    <h2>What ChaseFlow does</h2>
     <div class="cards">
-      <div class="card kpi overdue">
-        <span class="kpi-label">Overdue — 4 invoices</span>
-        <span class="kpi-value" id="kpiOverdue">$11,107</span>
-        <span class="kpi-sub">Unpaid past the due date</span>
+      <div class="card feature">
+        <h3>Invoice chasing</h3>
+        <p>See every overdue invoice at a glance, grouped by how late it is. Draft a polite reminder, review it, and approve it. Nothing is sent without your approval.</p>
       </div>
-      <div class="card kpi">
-        <span class="kpi-label">Expected this week</span>
-        <span class="kpi-value" id="kpiExpected">$1,250</span>
-        <span class="kpi-sub">Due in the next 7 days</span>
+      <div class="card feature">
+        <h3>Finance hub</h3>
+        <p>Money in and money out in one place: payments received, expenses, and payroll. Import invoices from a CSV file in seconds.</p>
       </div>
-      <div class="card kpi">
-        <span class="kpi-label">Collected this month</span>
-        <span class="kpi-value" id="kpiCollected">$1,500</span>
-        <span class="kpi-sub">Payments received in December 2026</span>
+      <div class="card feature">
+        <h3>Profit tracking</h3>
+        <p>Profit month by month, with a 6-month trend of income, expenses, and profit. December is always calculated live from your own ledger.</p>
       </div>
-      <div class="card kpi">
-        <span class="kpi-label">Total invoiced</span>
-        <span class="kpi-value" id="kpiInvoiced">$13,857</span>
-        <span class="kpi-sub">All invoices in the ledger</span>
+      <div class="card feature">
+        <h3>Gmail, connected</h3>
+        <p>Connect your own Gmail account to read your inbox, send emails, and manage drafts — right inside ChaseFlow. Your Google sign-in stays between you and Google.</p>
       </div>
-    </div>
-
-    <h2>How overdue is it?</h2>
-    <div class="buckets" id="buckets">
-      <div class="bucket"><span class="bucket-label">Current</span><span class="bucket-value">$1,250</span><span class="bucket-count">1 invoice</span></div>
-      <div class="bucket"><span class="bucket-label">1–7 days overdue</span><span class="bucket-value">$482</span><span class="bucket-count">1 invoice</span></div>
-      <div class="bucket"><span class="bucket-label">8–14 days overdue</span><span class="bucket-value">$2,105</span><span class="bucket-count">1 invoice</span></div>
-      <div class="bucket"><span class="bucket-label">15–30 days overdue</span><span class="bucket-value">$3,400</span><span class="bucket-count">1 invoice</span></div>
-      <div class="bucket"><span class="bucket-label">30+ days overdue</span><span class="bucket-value">$5,120</span><span class="bucket-count">1 invoice</span></div>
-    </div>
-
-    <h2>Invoice ledger</h2>
-    <p class="muted">Demo invoices for Demo Trading Co. Mark an invoice paid and reminders stop for it automatically.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Due date</th><th>Status</th><th>Reminder</th><th>Actions</th></tr></thead>
-        <tbody id="invoiceRows">
-          <tr><td>INV-1006</td><td>Northwind Retail</td><td>$1,250</td><td>Dec 12, 2026</td><td><span class="pill current">Current</span></td><td>—</td><td></td></tr>
-          <tr><td>INV-1005</td><td>Bright Mart</td><td>$482</td><td>Dec 5, 2026</td><td><span class="pill overdue-pill">3 days overdue</span></td><td>Not sent</td><td></td></tr>
-          <tr><td>INV-1004</td><td>City Traders</td><td>$2,105</td><td>Nov 27, 2026</td><td><span class="pill overdue-pill">11 days overdue</span></td><td>Not sent</td><td></td></tr>
-          <tr><td>INV-1003</td><td>Prime Supplies</td><td>$3,400</td><td>Nov 15, 2026</td><td><span class="pill overdue-pill">23 days overdue</span></td><td>Not sent</td><td></td></tr>
-          <tr><td>INV-1002</td><td>Apex Distributors</td><td>$5,120</td><td>Oct 20, 2026</td><td><span class="pill overdue-pill">49 days overdue</span></td><td>Not sent</td><td></td></tr>
-          <tr><td>INV-1001</td><td>Sunrise Stores</td><td>$1,500</td><td>Nov 28, 2026</td><td><span class="pill paid">Paid Dec 8, 2026</span></td><td>Stopped — paid</td><td></td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel" id="draftPanel" hidden>
-      <h3>Reminder draft <span class="badge demo">Demo draft — not sent</span></h3>
-      <p class="muted">This is a demo draft. Nothing is sent until you approve it.</p>
-      <blockquote id="draftText"></blockquote>
-      <p class="muted" id="draftFor"></p>
-      <div class="row">
-        <button class="btn btn-primary" id="approveDraftBtn" type="button">Approve &amp; mark as sent</button>
-        <button class="btn btn-ghost" id="discardDraftBtn" type="button">Discard draft</button>
+      <div class="card feature">
+        <h3>AI drafting</h3>
+        <p>When the hosted backend is connected and AI is configured, reminder drafts are written by the real AI engine. When it is off, you get a clear template draft instead — never presented as AI-written.</p>
       </div>
-    </div>
-
-    <div class="grid2">
-      <div class="panel">
-        <h3>Add an invoice</h3>
-        <form id="addInvoiceForm">
-          <label>Customer <input name="client" required placeholder="Customer name"/></label>
-          <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 850"/></label>
-          <label>Due date <input name="due" type="date" required/></label>
-          <button class="btn btn-primary" type="submit">Add invoice</button>
-        </form>
-      </div>
-      <div class="panel">
-        <h3>Import invoices from CSV</h3>
-        <p class="muted">CSV columns: <code>invoice, customer, amount, due-date</code> (due date as YYYY-MM-DD). Example row: <code>INV-2001, Ali Stores, 950, 2026-12-20</code>. The file is read in your browser only.</p>
-        <label class="file-label">Choose CSV file <input id="csvInput" type="file" accept=".csv,text/csv"/></label>
-        <p id="csvStatus" class="muted" role="status"></p>
+      <div class="card feature">
+        <h3>Your data, editable</h3>
+        <p>Every invoice, expense, payroll entry, customer, and draft can be edited or deleted. No read-only dead ends.</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ FINANCE ============ -->
-  <section id="screen-finance" class="screen">
-    <div class="cards">
-      <div class="card kpi in">
-        <span class="kpi-label">Money in this month</span>
-        <span class="kpi-value" id="finIn">$1,500</span>
-        <span class="kpi-sub">Payments received in December 2026</span>
-      </div>
-      <div class="card kpi out">
-        <span class="kpi-label">Money out this month</span>
-        <span class="kpi-value" id="finOut">$2,095</span>
-        <span class="kpi-sub">Expenses $895 + payroll $1,200</span>
-      </div>
-      <div class="card kpi">
-        <span class="kpi-label">Sent vs received</span>
-        <span class="kpi-value" id="finSentVs">$13,857 sent · $1,500 received</span>
-        <span class="kpi-sub">Invoiced vs actually collected</span>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div>
-        <h2>Expenses — December 2026 <span class="badge demo">Demo</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Expense</th><th>Date</th><th>Amount</th></tr></thead>
-            <tbody id="expenseRows">
-              <tr><td>Office rent</td><td>Dec 1, 2026</td><td>$600</td></tr>
-              <tr><td>Software subscriptions</td><td>Dec 3, 2026</td><td>$85</td></tr>
-              <tr><td>Fuel</td><td>Dec 5, 2026</td><td>$90</td></tr>
-              <tr><td>Marketing</td><td>Dec 7, 2026</td><td>$120</td></tr>
-            </tbody>
-            <tfoot><tr><td colspan="2"><strong>Total expenses</strong></td><td><strong id="expenseTotal">$895</strong></td></tr></tfoot>
-          </table>
-        </div>
-        <div class="panel">
-          <h3>Add an expense</h3>
-          <form id="addExpenseForm">
-            <label>Description <input name="label" required placeholder="e.g. Internet bill"/></label>
-            <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 60"/></label>
-            <label>Date <input name="date" type="date" required/></label>
-            <button class="btn btn-primary" type="submit">Add expense</button>
-          </form>
-        </div>
-      </div>
-      <div>
-        <h2>Payroll — December 2026 <span class="badge demo">Demo</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Staff</th><th>Role</th><th>Monthly pay</th></tr></thead>
-            <tbody id="payrollRows">
-              <tr><td>Ayesha Khan</td><td>Sales Assistant</td><td>$450</td></tr>
-              <tr><td>Bilal Ahmed</td><td>Delivery Rider</td><td>$400</td></tr>
-              <tr><td>Sara Malik</td><td>Accounts Assistant</td><td>$350</td></tr>
-            </tbody>
-            <tfoot><tr><td colspan="2"><strong>Total payroll</strong></td><td><strong id="payrollTotal">$1,200</strong></td></tr></tfoot>
-          </table>
-        </div>
-        <p class="muted">Payroll is included in expenses when profit is calculated.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ PROFIT ============ -->
-  <section id="screen-profit" class="screen">
-    <div class="cards">
-      <div class="card kpi">
-        <span class="kpi-label">Profit this month (December 2026)</span>
-        <span class="kpi-value" id="profitThis">−$595</span>
-        <span class="kpi-sub">Income $1,500 − expenses $2,095 (payroll included)</span>
-      </div>
-      <div class="card kpi">
-        <span class="kpi-label">Profit last month (November 2026)</span>
-        <span class="kpi-value" id="profitLast">$800</span>
-        <span class="kpi-sub">Income $2,900 − expenses $2,100</span>
-      </div>
-      <div class="card kpi">
-        <span class="kpi-label">Change vs last month</span>
-        <span class="kpi-value" id="profitChange">−$1,395</span>
-        <span class="kpi-sub">December income was lower; costs stayed similar</span>
-      </div>
-    </div>
-
-    <h2>6-month trend — income vs expenses vs profit <span class="badge demo">Demo</span></h2>
-    <p class="muted">Profit = income minus expenses (payroll included in expenses). July–November are demo history; December is calculated live from your ledger, expenses and payroll above.</p>
-    <div class="chart" id="trendChart" aria-label="6 month income, expenses and profit chart">
-      <div class="chart-row"><span class="chart-month">Jul 2026</span><span class="bar bar-income" style="width:91%">$4,200</span><span class="bar bar-expense" style="width:50%">$2,300</span><span class="bar bar-profit" style="width:41%">$1,900</span></div>
-      <div class="chart-row"><span class="chart-month">Aug 2026</span><span class="bar bar-income" style="width:83%">$3,800</span><span class="bar bar-expense" style="width:47%">$2,150</span><span class="bar bar-profit" style="width:36%">$1,650</span></div>
-      <div class="chart-row"><span class="chart-month">Sep 2026</span><span class="bar bar-income" style="width:100%">$4,600</span><span class="bar bar-expense" style="width:52%">$2,400</span><span class="bar bar-profit" style="width:48%">$2,200</span></div>
-      <div class="chart-row"><span class="chart-month">Oct 2026</span><span class="bar bar-income" style="width:74%">$3,400</span><span class="bar bar-expense" style="width:45%">$2,050</span><span class="bar bar-profit" style="width:29%">$1,350</span></div>
-      <div class="chart-row"><span class="chart-month">Nov 2026</span><span class="bar bar-income" style="width:63%">$2,900</span><span class="bar bar-expense" style="width:46%">$2,100</span><span class="bar bar-profit" style="width:17%">$800</span></div>
-      <div class="chart-row"><span class="chart-month">Dec 2026</span><span class="bar bar-income" style="width:33%">$1,500</span><span class="bar bar-expense" style="width:46%">$2,095</span><span class="bar bar-profit neg" style="width:13%">−$595</span></div>
-    </div>
-    <div class="legend"><span><i class="sw income"></i>Income</span><span><i class="sw expense"></i>Expenses</span><span><i class="sw profit"></i>Profit</span></div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr></thead>
-        <tbody id="trendRows">
-          <tr><td>Jul 2026</td><td>$4,200</td><td>$2,300</td><td>$1,900</td></tr>
-          <tr><td>Aug 2026</td><td>$3,800</td><td>$2,150</td><td>$1,650</td></tr>
-          <tr><td>Sep 2026</td><td>$4,600</td><td>$2,400</td><td>$2,200</td></tr>
-          <tr><td>Oct 2026</td><td>$3,400</td><td>$2,050</td><td>$1,350</td></tr>
-          <tr><td>Nov 2026</td><td>$2,900</td><td>$2,100</td><td>$800</td></tr>
-          <tr><td>Dec 2026</td><td>$1,500</td><td>$2,095</td><td>−$595</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="howto panel">
-    <h2>How to test this beta</h2>
-    <ol>
-      <li><strong>Look around:</strong> Dashboard shows what is overdue, Finance shows money in and out, Profit shows the monthly trend.</li>
-      <li><strong>Try a reminder:</strong> on any unpaid invoice, click “Draft reminder”, read the demo draft, then approve it or discard it. Nothing is sent without your approval.</li>
-      <li><strong>Try mark paid:</strong> marking an invoice paid stops its reminders and adds it to this month’s collections.</li>
-      <li><strong>Add your own data:</strong> add an invoice or expense, or import a CSV. It is saved only in this browser (localStorage) — nothing is uploaded anywhere.</li>
-      <li><strong>Tell us what to fix:</strong> use the WhatsApp feedback button at the top. What is confusing, missing, or wrong?</li>
+  <section class="panel">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Create your account</strong> — business name, email, and a password. Your account and data live in this browser only.</li>
+      <li><strong>Look around with Beta Testing data</strong> — sample invoices, expenses, and payroll are included so you can try everything. Edit or delete any of it, or add your own.</li>
+      <li><strong>Chase an invoice</strong> — pick an overdue invoice, review the reminder draft, and approve it. Connect Gmail in the Email screen to send it for real.</li>
     </ol>
-    <p class="muted">All figures on this page are demo data for Demo Trading Co, shown so you can try the app before adding your own numbers. No real business data is included.</p>
+    <p class="muted">Beta Testing data is clearly labelled everywhere it appears. It is sample data for testing — replace it with your own numbers whenever you are ready.</p>
+  </section>
+
+  <section class="panel" id="authSection">
+    <h2 id="authTitle">Create your free beta account</h2>
+    <p class="muted">One account per business. Your invoices, expenses, and payroll are kept separate per account, in this browser only.</p>
+    <div class="grid2">
+      <form id="signupForm" novalidate>
+        <h3>Sign up</h3>
+        <label>Business name <input name="business" required placeholder="e.g. Ali Trading Co" autocomplete="organization"/></label>
+        <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
+        <label>Password <input name="password" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password"/></label>
+        <p class="form-error" id="signupError" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">Create account &amp; open app</button>
+        <p class="muted small">Already have an account? <button class="linklike" id="showLoginLink" type="button">Login</button></p>
+      </form>
+      <form id="loginForm" novalidate hidden>
+        <h3>Login</h3>
+        <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
+        <label>Password <input name="password" type="password" required placeholder="Your password" autocomplete="current-password"/></label>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">Login &amp; open app</button>
+        <p class="muted small">New here? <button class="linklike" id="showSignupLink" type="button">Create an account</button></p>
+      </form>
+    </div>
+    <p class="muted small">Honest note: this is beta-local sign-in. Your password is stored in this browser only as a one-way hash (SHA-256), never in plain text, and never sent anywhere. It is not bank-grade security — it keeps accounts separate on this device. Do not reuse a password you use elsewhere.</p>
+  </section>
+
+  <section class="panel">
+    <h2>About this beta</h2>
+    <p>ChaseFlow is in public beta testing. The site is 100% free during beta and runs entirely in your browser — your data never leaves your device unless you connect Gmail yourself.</p>
+    <p><strong>Backend:</strong> the hosted ChaseFlow backend (invoice engine and AI drafting) is the deployment step after beta. This Pages site cannot reach the engine running on a local machine, so until a hosted backend address is set in Settings, the status shows “Backend: not connected” and reminder drafts use the clearly labelled local template. Nothing here pretends to be connected when it is not.</p>
+    <p><strong>AI drafting:</strong> when the backend is connected and its AI is configured, drafts come from the real AI engine. Otherwise the status reads “AI drafting: off” and drafts are labelled “Template draft — AI off (no key configured)”. The OpenRouter key lives only on the server and is never asked for, stored, or shown here.</p>
+    <p>Found something confusing, missing, or wrong? <a href="https://wa.me/923299642616" target="_blank" rel="noopener">Tell us on WhatsApp</a> — every message is read.</p>
   </section>
 </main>
 
 <footer class="footer">
   <div class="wrap">
-    <p>ChaseFlow — free beta. Built by Ahmad Ali. Demo data only; your entries stay in your browser.</p>
+    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser.</p>
     <p><a href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback on WhatsApp</a> · <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a></p>
   </div>
 </footer>
 
-<script src="app.js"></script>
+<script src="common.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ChaseFlow App — Free Beta | Invoice Chasing &amp; Small Business Finance</title>
+<meta name="description" content="ChaseFlow free beta app: chase overdue invoices, see money in and money out, and track profit."/>
+<meta name="theme-color" content="#7C3AED"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <a class="logo" href="index.html">ChaseFlow</a>
+      <span class="badge beta">Beta Testing</span>
+      <span class="badge free">100% free</span>
+    </div>
+    <div class="top-actions">
+      <span class="pill status-pill" id="backendPill">Backend: checking…</span>
+      <span class="pill status-pill" id="aiPill">AI drafting: checking…</span>
+      <span class="biz-name" id="bizName"></span>
+      <a class="btn btn-wa" href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback</a>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Invoice chasing &amp; finance, in one place</h1>
+    <p class="lede">ChaseFlow reminds customers about overdue invoices, shows money in and money out, and tracks profit month by month. This free beta runs entirely in your browser: nothing you enter leaves your device.</p>
+    <p class="biz">Business: <strong id="bizNameLine"></strong> <span class="muted">(Beta Testing data — edit or delete any of it, or add your own below)</span></p>
+    <nav class="tabs" role="tablist" aria-label="ChaseFlow screens">
+      <button class="tab active" data-screen="dashboard" role="tab" aria-selected="true" type="button">Dashboard</button>
+      <button class="tab" data-screen="finance" role="tab" aria-selected="false" type="button">Finance</button>
+      <button class="tab" data-screen="profit" role="tab" aria-selected="false" type="button">Profit</button>
+      <button class="tab" data-screen="email" role="tab" aria-selected="false" type="button">Email</button>
+      <button class="tab" data-screen="settings" role="tab" aria-selected="false" type="button">Settings</button>
+    </nav>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="screen-dashboard" class="screen active">
+    <div class="cards">
+      <div class="card kpi overdue">
+        <span class="kpi-label">Overdue — 0 invoices</span>
+        <span class="kpi-value" id="kpiOverdue">$0</span>
+        <span class="kpi-sub">Unpaid past the due date</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Expected this week</span>
+        <span class="kpi-value" id="kpiExpected">$0</span>
+        <span class="kpi-sub">Due in the next 7 days</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Collected this month</span>
+        <span class="kpi-value" id="kpiCollected">$0</span>
+        <span class="kpi-sub">Payments received this month</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Total invoiced</span>
+        <span class="kpi-value" id="kpiInvoiced">$0</span>
+        <span class="kpi-sub">All invoices in the ledger</span>
+      </div>
+    </div>
+
+    <h2>How overdue is it?</h2>
+    <div class="buckets" id="buckets"></div>
+
+    <h2>Invoice ledger <span class="badge beta">Beta Testing data</span></h2>
+    <p class="muted">Mark an invoice paid and reminders stop for it automatically. Edit or delete any invoice with the buttons on its row.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Due date</th><th>Status</th><th>Reminder</th><th>Actions</th></tr></thead>
+        <tbody id="invoiceRows"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="invoiceEmpty" hidden>No invoices yet. Add your first invoice below, or import a CSV.</p>
+
+    <div class="panel" id="draftPanel" hidden>
+      <h3>Reminder draft <span class="badge beta" id="draftKindBadge">Template draft</span></h3>
+      <p class="muted" id="draftKindNote">Template draft — AI off (no key configured). Nothing is sent until you approve it.</p>
+      <label class="draft-label">Draft text — edit it before approving
+        <textarea id="draftText" rows="8"></textarea>
+      </label>
+      <p class="muted" id="draftFor"></p>
+      <p class="form-error" id="draftError" role="alert" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" id="approveDraftBtn" type="button">Approve &amp; mark as sent</button>
+        <button class="btn btn-primary" id="sendGmailBtn" type="button" hidden>Send via Gmail</button>
+        <button class="btn btn-ghost" id="discardDraftBtn" type="button">Discard draft</button>
+      </div>
+      <p class="muted small" id="gmailSendNote" hidden>Gmail is connected — “Send via Gmail” sends this reminder for real to the customer’s email on file. Add the customer’s email in the invoice edit form first if it is missing.</p>
+    </div>
+
+    <h2>Customers</h2>
+    <p class="muted">Every customer in your ledger. Rename a customer to update all of their invoices at once. Deleting a customer removes their invoices too — you will be asked to confirm.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Invoices</th><th>Total invoiced</th><th>Unpaid</th><th>Actions</th></tr></thead>
+        <tbody id="customerRows"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="customerEmpty" hidden>No customers yet. Add an invoice to create your first customer.</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>Add an invoice</h3>
+        <form id="addInvoiceForm" novalidate>
+          <label>Customer <input name="client" required placeholder="Customer name"/></label>
+          <label>Customer email (optional, for Gmail reminders) <input name="clientEmail" type="email" placeholder="customer@example.com"/></label>
+          <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 850"/></label>
+          <label>Due date <input name="due" type="date" required/></label>
+          <p class="form-error" id="addInvoiceError" role="alert" hidden></p>
+          <button class="btn btn-primary" type="submit">Add invoice</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Import invoices from CSV</h3>
+        <p class="muted">CSV columns: <code>invoice, customer, amount, due-date</code> (due date as YYYY-MM-DD). Example row: <code>INV-2001, Ali Stores, 950, 2026-12-20</code>. The file is read in your browser only.</p>
+        <label class="file-label">Choose CSV file <input id="csvInput" type="file" accept=".csv,text/csv"/></label>
+        <p id="csvStatus" class="muted" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINANCE ============ -->
+  <section id="screen-finance" class="screen">
+    <div class="cards">
+      <div class="card kpi in">
+        <span class="kpi-label">Money in this month</span>
+        <span class="kpi-value" id="finIn">$0</span>
+        <span class="kpi-sub">Payments received this month</span>
+      </div>
+      <div class="card kpi out">
+        <span class="kpi-label">Money out this month</span>
+        <span class="kpi-value" id="finOut">$0</span>
+        <span class="kpi-sub">Expenses + payroll</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Sent vs received</span>
+        <span class="kpi-value" id="finSentVs">$0 sent · $0 received</span>
+        <span class="kpi-sub">Invoiced vs actually collected</span>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h2>Expenses <span class="badge beta">Beta Testing data</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Expense</th><th>Date</th><th>Amount</th><th>Actions</th></tr></thead>
+            <tbody id="expenseRows"></tbody>
+            <tfoot><tr><td colspan="3"><strong>Total expenses</strong></td><td><strong id="expenseTotal">$0</strong></td></tr></tfoot>
+          </table>
+        </div>
+        <p class="muted" id="expenseEmpty" hidden>No expenses yet. Add your first expense below.</p>
+        <div class="panel">
+          <h3>Add an expense</h3>
+          <form id="addExpenseForm" novalidate>
+            <label>Description <input name="label" required placeholder="e.g. Internet bill"/></label>
+            <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 60"/></label>
+            <label>Date <input name="date" type="date" required/></label>
+            <p class="form-error" id="addExpenseError" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Add expense</button>
+          </form>
+        </div>
+      </div>
+      <div>
+        <h2>Payroll <span class="badge beta">Beta Testing data</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Staff</th><th>Role</th><th>Monthly pay</th><th>Actions</th></tr></thead>
+            <tbody id="payrollRows"></tbody>
+            <tfoot><tr><td colspan="3"><strong>Total payroll</strong></td><td><strong id="payrollTotal">$0</strong></td></tr></tfoot>
+          </table>
+        </div>
+        <p class="muted" id="payrollEmpty" hidden>No payroll entries yet. Add your first staff member below.</p>
+        <div class="panel">
+          <h3>Add a payroll entry</h3>
+          <form id="addPayrollForm" novalidate>
+            <label>Staff name <input name="name" required placeholder="e.g. Ayesha Khan"/></label>
+            <label>Role <input name="role" required placeholder="e.g. Sales Assistant"/></label>
+            <label>Monthly pay (USD) <input name="pay" type="number" min="1" step="0.01" required placeholder="e.g. 450"/></label>
+            <p class="form-error" id="addPayrollError" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Add payroll entry</button>
+          </form>
+        </div>
+        <p class="muted">Payroll is included in expenses when profit is calculated.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROFIT ============ -->
+  <section id="screen-profit" class="screen">
+    <div class="cards">
+      <div class="card kpi">
+        <span class="kpi-label">Profit this month</span>
+        <span class="kpi-value" id="profitThis">$0</span>
+        <span class="kpi-sub">Income − expenses (payroll included)</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Profit last month</span>
+        <span class="kpi-value" id="profitLast">$0</span>
+        <span class="kpi-sub">Income − expenses</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Change vs last month</span>
+        <span class="kpi-value" id="profitChange">$0</span>
+        <span class="kpi-sub">—</span>
+      </div>
+    </div>
+
+    <h2>6-month trend — income vs expenses vs profit <span class="badge beta">Beta Testing data</span></h2>
+    <p class="muted">Profit = income minus expenses (payroll included in expenses). Earlier months are Beta Testing history; the current month is calculated live from your ledger, expenses and payroll above.</p>
+    <div class="chart" id="trendChart" aria-label="6 month income, expenses and profit chart"></div>
+    <div class="legend"><span><i class="sw income"></i>Income</span><span><i class="sw expense"></i>Expenses</span><span><i class="sw profit"></i>Profit</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr></thead>
+        <tbody id="trendRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ EMAIL ============ -->
+  <section id="screen-email" class="screen">
+    <h2>Email — Gmail</h2>
+    <p class="muted">Connect your own Gmail account to read your inbox, send emails, and manage drafts. ChaseFlow talks to Google directly from your browser; your emails are never stored on any ChaseFlow server.</p>
+
+    <div class="panel" id="gmailSetupPanel">
+      <h3>1. Connect Gmail</h3>
+      <div id="gmailNotConfigured">
+        <p><strong>Connect your Gmail to enable sending — setup takes 5 minutes.</strong></p>
+        <ol class="steps">
+          <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create a project (or pick an existing one).</li>
+          <li>Go to <strong>APIs &amp; Services → OAuth consent screen</strong>, choose <strong>External</strong>, and fill in the app name.</li>
+          <li>Go to <strong>APIs &amp; Services → Library</strong>, search for <strong>Gmail API</strong>, and enable it.</li>
+          <li>Go to <strong>APIs &amp; Services → Credentials → Create Credentials → OAuth client ID</strong>, choose <strong>Web application</strong>.</li>
+          <li>Under <strong>Authorized JavaScript origins</strong>, add <code>https://ahmadali810.github.io</code> and save.</li>
+          <li>Copy the <strong>Client ID</strong> and paste it below.</li>
+        </ol>
+        <form id="clientIdForm" novalidate>
+          <label>Google OAuth Client ID <input id="clientIdInput" placeholder="123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com" autocomplete="off"/></label>
+          <p class="form-error" id="clientIdError" role="alert" hidden></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit">Save Client ID</button>
+          </div>
+        </form>
+      </div>
+      <div id="gmailConfigured" hidden>
+        <p>Client ID saved in this browser. <span class="muted small" id="clientIdPreview"></span></p>
+        <div class="row">
+          <button class="btn btn-primary" id="connectGmailBtn" type="button">Connect Gmail</button>
+          <button class="btn btn-ghost" id="disconnectGmailBtn" type="button">Disconnect</button>
+          <button class="btn btn-ghost" id="changeClientIdBtn" type="button">Change Client ID</button>
+        </div>
+        <p class="muted" id="gmailStatus" role="status">Gmail is not connected yet.</p>
+      </div>
+      <p class="form-error" id="gmailError" role="alert" hidden></p>
+    </div>
+
+    <div id="gmailApp" hidden>
+      <div class="panel">
+        <h3>2. Inbox</h3>
+        <div class="row">
+          <button class="btn btn-primary" id="refreshInboxBtn" type="button">Refresh inbox</button>
+          <span class="muted" id="inboxStatus" role="status"></span>
+        </div>
+        <div id="inboxList" class="inbox-list"></div>
+        <p class="muted" id="inboxEmpty">No messages loaded yet. Press “Refresh inbox”.</p>
+      </div>
+
+      <div class="panel">
+        <h3>3. Compose &amp; send</h3>
+        <form id="composeForm" novalidate>
+          <label>To <input name="to" type="email" required placeholder="recipient@example.com"/></label>
+          <label>Subject <input name="subject" required placeholder="Subject"/></label>
+          <label>Message <textarea name="body" rows="6" required placeholder="Write your email…"></textarea></label>
+          <p class="form-error" id="composeError" role="alert" hidden></p>
+          <p class="muted" id="composeStatus" role="status"></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit">Send email</button>
+            <button class="btn btn-ghost" id="saveDraftBtn" type="button">Save as draft</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>4. Drafts</h3>
+        <div class="row">
+          <button class="btn btn-primary" id="refreshDraftsBtn" type="button">Refresh drafts</button>
+          <span class="muted" id="draftsStatus" role="status"></span>
+        </div>
+        <div id="gmailDraftsList" class="inbox-list"></div>
+        <p class="muted" id="draftsEmpty">No drafts loaded yet. Press “Refresh drafts”.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="screen-settings" class="screen">
+    <h2>Settings</h2>
+    <div class="panel">
+      <h3>Backend connection</h3>
+      <p class="muted">The hosted ChaseFlow backend runs the invoice engine and AI drafting. Paste its address here and the site will check it live.</p>
+      <form id="apiBaseForm" novalidate>
+        <label>Backend API base URL <input id="apiBaseInput" placeholder="https://your-backend.example.com" autocomplete="off"/></label>
+        <p class="form-error" id="apiBaseError" role="alert" hidden></p>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Save &amp; check connection</button>
+          <button class="btn btn-ghost" id="clearApiBaseBtn" type="button">Clear</button>
+        </div>
+      </form>
+      <p id="settingsBackendStatus" role="status">Backend: not connected — no backend address set.</p>
+      <p id="settingsAiStatus" role="status">AI drafting: off (no key configured).</p>
+      <p class="muted small">Note: this Pages site cannot reach an engine running on a local machine (localhost) — a browser page served over HTTPS cannot call http://localhost. The hosted backend is the deployment step after beta. Until then the status honestly shows “not connected” and drafts use the labelled template.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Your account</h3>
+      <p>Business: <strong id="settingsBiz"></strong><br/>Email: <strong id="settingsEmail"></strong></p>
+      <p class="muted small">Your account lives in this browser only. Signing up on another device creates a separate account there — data does not sync between devices in beta.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Beta Testing data</h3>
+      <p class="muted">Restore the sample invoices, expenses, payroll, and history for this account. Your own entries will be replaced — this cannot be undone.</p>
+      <button class="btn btn-ghost" id="resetBtn" type="button">Reset Beta Testing data</button>
+    </div>
+  </section>
+
+  <section class="howto panel">
+    <h2>How to test this beta</h2>
+    <ol>
+      <li><strong>Look around:</strong> Dashboard shows what is overdue, Finance shows money in and out, Profit shows the monthly trend, Email connects your Gmail.</li>
+      <li><strong>Try a reminder:</strong> on any unpaid invoice, click “Draft reminder”, read the draft, edit it if you like, then approve it or discard it. Nothing is sent without your approval. If Gmail is connected, you can send it for real from the draft panel.</li>
+      <li><strong>Try mark paid:</strong> marking an invoice paid stops its reminders and adds it to this month’s collections.</li>
+      <li><strong>Edit everything:</strong> every invoice, expense, payroll entry, and customer has Edit and Delete buttons. Changes update the dashboard, finance, and profit screens immediately.</li>
+      <li><strong>Add your own data:</strong> add an invoice or expense, or import a CSV. It is saved only in this browser (localStorage) — nothing is uploaded anywhere.</li>
+      <li><strong>Tell us what to fix:</strong> use the WhatsApp feedback button at the top. What is confusing, missing, or wrong?</li>
+    </ol>
+    <p class="muted">All figures on this page are Beta Testing data, shown so you can try the app before adding your own numbers. No real business data is included.</p>
+  </section>
+</main>
+
+<!-- Edit modal -->
+<div class="modal-backdrop" id="editModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <h3 id="editModalTitle">Edit</h3>
+    <form id="editForm" novalidate>
+      <div id="editFields"></div>
+      <p class="form-error" id="editError" role="alert" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <button class="btn btn-ghost" id="editCancelBtn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser.</p>
+    <p><a href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback on WhatsApp</a> · <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a></p>
+  </div>
+</footer>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

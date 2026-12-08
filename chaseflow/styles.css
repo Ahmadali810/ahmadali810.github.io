@@ -18,7 +18,13 @@ h3{margin:.2rem 0 .6rem;font-size:1.05rem}
 .logo{font-family:'Sora',sans-serif;font-weight:700;font-size:1.35rem}
 .badge{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .badge.beta{background:var(--violet);color:#fff}
-.badge.demo{background:var(--amber-bg);color:var(--amber);border:1px solid #FDE68A}
+.badge.free{background:var(--green-bg);color:var(--green);border:1px solid #BBF7D0}
+.logo{color:#FAFAFA;text-decoration:none}
+.biz-name{color:#E4E4E7;font-size:.9rem;font-weight:600}
+.pill.status-pill{background:#27272A;color:#E4E4E7;border:1px solid #52525B}
+.pill.status-pill.ok{background:var(--green-bg);color:var(--green);border-color:#BBF7D0}
+.pill.status-pill.bad{background:var(--red-bg);color:var(--red);border-color:#FECACA}
+.pill.status-pill.warn{background:var(--amber-bg);color:var(--amber);border-color:#FDE68A}
 .top-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-block;border:1px solid transparent;border-radius:8px;padding:9px 14px;font-size:.92rem;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
 .btn-wa{background:#25D366;color:#052e16}
@@ -26,6 +32,30 @@ h3{margin:.2rem 0 .6rem;font-size:1.05rem}
 .btn-primary{background:var(--violet);color:#fff}
 .btn-primary:hover{background:var(--violet-dark)}
 .btn-ghost{background:transparent;color:#FAFAFA;border-color:#52525B}
+.btn-outline{background:#fff;color:var(--violet-dark);border-color:var(--violet)}
+.btn-outline:hover{background:var(--violet-soft)}
+.btn-danger{background:transparent;color:var(--red);border-color:#FECACA}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-lg{padding:12px 22px;font-size:1rem}
+main .btn-ghost{color:var(--ink);border-color:var(--line)}
+main .btn-danger{color:var(--red);border-color:#FECACA}
+.linklike{background:none;border:none;color:var(--violet);font-weight:600;cursor:pointer;font-size:inherit;padding:0;text-decoration:underline}
+.form-error{color:var(--red);font-size:.9rem;font-weight:600;margin:8px 0}
+.small{font-size:.85rem}
+.steps li{margin:10px 0}
+.feature h3{margin-top:0}
+.draft-label{display:block;font-size:.9rem;font-weight:600;margin:10px 0}
+.draft-label textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;font-family:inherit;margin-top:4px;white-space:pre-line}
+.inbox-list{margin:10px 0}
+.inbox-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
+.inbox-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.inbox-body{white-space:pre-line;background:var(--bg);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:.92rem}
+.reply-box{margin-top:10px}
+.reply-box textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;font-family:inherit;margin-top:4px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(9,9,11,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:#fff;border-radius:14px;padding:22px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
+.modal label{display:block;font-size:.9rem;font-weight:600;margin:10px 0}
+.modal input,.modal select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;margin-top:4px;font-family:inherit}
 main .btn-ghost{color:var(--ink);border-color:var(--line)}
 .btn-sm{padding:5px 10px;font-size:.82rem;margin:2px}
 .hero{padding:26px 0 6px}
