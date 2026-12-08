@@ -5,6 +5,8 @@
   --red:#B91C1C; --red-bg:#FEE2E2; --amber:#92400E; --amber-bg:#FEF3C7;
 }
 *{box-sizing:border-box}
+/* Never let a display rule defeat the hidden attribute (modal, backdrop, buttons). */
+[hidden]{display:none !important}
 body{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
 h1,h2,h3{font-family:'Sora','Inter',system-ui,sans-serif;line-height:1.25}
 h1{font-size:1.9rem;margin:.2rem 0 .6rem}
