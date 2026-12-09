@@ -202,6 +202,13 @@
         $('verifyStatus').textContent = 'You can request up to 3 codes per hour.';
         showError($('verifyError'), r.detail || 'The verification code could not be sent yet. Your account is not verified — you can verify later from Settings in the app.');
       }
+    }).catch(function () {
+      /* A rejected send (network error, backend down) used to leave
+         the note stuck on "Sending the code…" — clear it to the
+         failure state instead. */
+      setVerifyIntro('No code was sent. The backend could not send a code to', ' yet — you can verify later from Settings in the app.');
+      $('verifyStatus').textContent = 'The code could not be sent. No code was sent — try again.';
+      showError($('verifyError'), 'Could not reach the backend to send the code. Your account is not verified — you can verify later from Settings in the app.');
     });
   }
   $('resendCodeBtn').addEventListener('click', function () {

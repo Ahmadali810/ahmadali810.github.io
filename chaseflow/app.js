@@ -25,14 +25,25 @@
   function $(id) { return document.getElementById(id); }
   function field(f, n) { return f.elements.namedItem(n); }
   function round2(n) { return Math.round((+n || 0) * 100) / 100; }
+  /* Currency symbol follows the business currency: the beta seed
+     business is GBP, and the backend's home_currency overrides the
+     default below when a backend is connected. Unknown codes fall
+     back to $. */
+  var CURRENCY_SYMBOLS = { GBP: '\u00A3', USD: '$', EUR: '\u20AC', PKR: 'Rs ', AED: 'AED ', INR: '\u20B9' };
+  function currencySymbol() {
+    var c = String(serverCurrency || 'GBP').toUpperCase();
+    return CURRENCY_SYMBOLS[c] || '$';
+  }
   function money(n) {
     var v = Math.round(n || 0);
-    var sign = v < 0 ? '\u2212$' : '$';
+    var sym = currencySymbol();
+    var sign = v < 0 ? '\u2212' + sym : sym;
     return sign + Math.abs(v).toLocaleString('en-US');
   }
   function moneyExact(n) {
     var v = round2(n || 0);
-    var sign = v < 0 ? '\u2212$' : '$';
+    var sym = currencySymbol();
+    var sign = v < 0 ? '\u2212' + sym : sym;
     return sign + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
@@ -227,7 +238,7 @@
   var serverMode = false;
   var serverError = null; /* string when a configured backend failed */
   var serverCustomers = []; /* [{id, name, email}] from GET /customers */
-  var serverCurrency = 'USD';
+  var serverCurrency = 'GBP'; /* beta seed business home currency; the backend's home_currency overrides this on load */
   var serverBusinessName = '';
   var serverForecast7 = null, serverForecast30 = null;
   var serverDashboard = null;
@@ -949,7 +960,7 @@
       '<input type="text" placeholder="Description" value="' + esc(item ? item.desc : '') + '" aria-label="Item description"/>' +
       '<input type="number" min="0" step="1" value="' + (item ? item.qty : 1) + '" aria-label="Quantity"/>' +
       '<input type="number" min="0" step="0.01" value="' + (item ? item.rate : '') + '" placeholder="Rate" aria-label="Rate"/>' +
-      '<span class="amt money">$0.00</span>' +
+      '<span class="amt money">' + moneyExact(0) + '</span>' +
       '<button class="btn btn-danger btn-sm" type="button" aria-label="Remove item">×</button>';
     row.querySelector('button').addEventListener('click', function () {
       row.remove();
@@ -1555,7 +1566,15 @@
     }).join('');
   }
 
-  function renderAll() { renderDashboard(); renderFinance(); renderProfit(); renderReport(); }
+  /* Amount labels that name the currency (Amount (GBP), Monthly pay
+     (GBP)) follow the business currency too. */
+  function renderCurrencyLabels() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cur-code]'), function (el) {
+      el.textContent = String(serverCurrency || 'GBP').toUpperCase();
+    });
+  }
+
+  function renderAll() { renderCurrencyLabels(); renderDashboard(); renderFinance(); renderProfit(); renderReport(); }
 
   /* ---------- Reports + export ----------
      Monthly summary (local figures, or the backend's when the selected
@@ -2262,15 +2281,23 @@
     var settings = serverReminderSettings || { enabled_steps: C.LADDER_STEP_KEYS.slice(), channels: {}, approval_required: true };
     var enabled = settings.enabled_steps || [];
     var channels = settings.channels || {};
+    /* WhatsApp is NOT set up on the backend (the engine ships with
+       WhatsApp disabled and no setup path in this beta), so a stored
+       'whatsapp' channel entry is not real, working state — the
+       engine's own default lists whatsapp for every step even though
+       nothing can ever send on it. Render every WhatsApp toggle off
+       and disabled, and never save whatsapp back, so the panel shows
+       what will actually happen instead of 7 checked toggles that
+       can never send. */
     box.innerHTML = LADDER_STEPS.map(function (s) {
       var on = enabled.indexOf(s.key) !== -1;
       var chans = channels[s.key] || [];
       return '<div class="check-row"><input type="checkbox" data-rem-step="' + s.key + '" ' + (on ? 'checked' : '') + '/>' +
         '<label><strong>' + C.ladderLabel(s.key) + '</strong></label>' +
         '<label class="toggle-note" style="margin-left:12px"><input type="checkbox" data-rem-email="' + s.key + '" ' + (chans.indexOf('email') !== -1 ? 'checked' : '') + ' ' + (on ? '' : 'disabled') + '/> Email</label>' +
-        '<label class="toggle-note" style="margin-left:8px"><input type="checkbox" data-rem-wa="' + s.key + '" ' + (chans.indexOf('whatsapp') !== -1 ? 'checked' : '') + ' ' + (on ? '' : 'disabled') + '/> WhatsApp</label></div>';
+        '<label class="toggle-note" style="margin-left:8px"><input type="checkbox" data-rem-wa="' + s.key + '" disabled/> WhatsApp: not set up yet</label></div>';
     }).join('') +
-    '<p class="muted small">WhatsApp steps need WhatsApp set up on the backend; ticking one here does not send anything until it is.</p>';
+    '<p class="muted small">WhatsApp is not set up yet, so all WhatsApp steps stay off. They cannot be turned on from here until WhatsApp is set up on the backend.</p>';
     show($('saveReminderSettingsBtn'), true);
     $('reminderSettingsStatus').textContent = '';
   }
@@ -2283,9 +2310,10 @@
         enabled.push(s.key);
         var chans = [];
         var eCb = document.querySelector('[data-rem-email="' + s.key + '"]');
-        var wCb = document.querySelector('[data-rem-wa="' + s.key + '"]');
         if (eCb && eCb.checked) chans.push('email');
-        if (wCb && wCb.checked) chans.push('whatsapp');
+        /* WhatsApp is never saved: the toggle is off and disabled
+           (WhatsApp is not set up), so a save drops any stored
+           'whatsapp' entry and the next load renders it off too. */
         channels[s.key] = chans;
       } else {
         channels[s.key] = [];
@@ -2836,6 +2864,7 @@
         if ($('verifyIntroText')) $('verifyIntroText').textContent = 'A 6-digit code was sent from your Gmail to';
         showFormOk($('verifyOk'), 'A 6-digit code was sent to ' + email + '.');
       }).catch(function (err) {
+        $('verifySendNote').textContent = 'The code could not be sent. No code was sent — try again.';
         showError($('verifyError'), 'Could not send the code via Gmail: ' + (err && err.message ? err.message : 'unknown error'));
       });
       return;
@@ -2851,8 +2880,12 @@
         if ($('verifyIntroText')) $('verifyIntroText').textContent = 'A 6-digit code was sent by the backend to';
         showFormOk($('verifyOk'), 'A 6-digit code was sent to ' + email + '.');
       } else {
+        $('verifySendNote').textContent = 'The code could not be sent. No code was sent — try again.';
         showError($('verifyError'), r.detail || 'The verification code could not be sent yet. Your account stays unverified.');
       }
+    }).catch(function () {
+      $('verifySendNote').textContent = 'The code could not be sent. No code was sent — try again.';
+      showError($('verifyError'), 'Could not reach the backend to send the code. Your account stays unverified.');
     });
   });
   $('verifyForm').addEventListener('submit', function (e) {

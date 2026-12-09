@@ -6,6 +6,8 @@
 <title>ChaseFlow App — Free Beta | Invoice Chasing &amp; Small Business Finance</title>
 <meta name="description" content="ChaseFlow free beta app: chase overdue invoices, see money in and money out, and track profit."/>
 <meta name="theme-color" content="#7C3AED"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/x-icon" href="favicon.ico"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
@@ -56,7 +58,7 @@
   <section id="screen-dashboard" class="screen active">
     <div class="overdue-hero">
       <p class="eyebrow">Overdue right now</p>
-      <p class="overdue-number money" id="kpiOverdue">$0</p>
+      <p class="overdue-number money" id="kpiOverdue">£0</p>
       <p class="overdue-sub" id="overdueSub">across 0 invoices</p>
       <div class="aging-bar" id="agingBar" aria-label="Overdue amounts by age"></div>
       <div class="bucket-pills" id="bucketPills"></div>
@@ -65,12 +67,12 @@
     <div class="cards">
       <div class="card kpi">
         <span class="kpi-label">Expected this week</span>
-        <span class="kpi-value money" id="kpiExpected">$0</span>
+        <span class="kpi-value money" id="kpiExpected">£0</span>
         <span class="kpi-sub" id="kpiExpectedSub">Due in the next 7 days</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Collected this month</span>
-        <span class="kpi-value money green" id="kpiCollected">$0</span>
+        <span class="kpi-value money green" id="kpiCollected">£0</span>
         <span class="kpi-sub" id="kpiCollectedSub">Payments received this month</span>
       </div>
       <div class="card kpi">
@@ -86,17 +88,17 @@
       <div class="cards" style="margin-bottom:0">
         <div class="card kpi">
           <span class="kpi-label">Due in the next 7 days</span>
-          <span class="kpi-value money" id="forecast7">$0</span>
+          <span class="kpi-value money" id="forecast7">£0</span>
           <span class="kpi-sub" id="forecast7Sub">—</span>
         </div>
         <div class="card kpi">
           <span class="kpi-label">Due in the next 30 days</span>
-          <span class="kpi-value money" id="forecast30">$0</span>
+          <span class="kpi-value money" id="forecast30">£0</span>
           <span class="kpi-sub" id="forecast30Sub">—</span>
         </div>
         <div class="card kpi">
           <span class="kpi-label">Overdue now</span>
-          <span class="kpi-value money" id="forecastOverdue">$0</span>
+          <span class="kpi-value money" id="forecastOverdue">£0</span>
           <span class="kpi-sub">Already past the due date — chase these first</span>
         </div>
       </div>
@@ -184,10 +186,10 @@
           <div class="table-wrap" style="box-shadow:none">
             <table>
               <tbody>
-                <tr><td>Subtotal</td><td style="text-align:right"><strong id="genSubtotal">$0</strong></td></tr>
-                <tr><td>Discount</td><td style="text-align:right"><strong id="genDiscountAmt">−$0</strong></td></tr>
-                <tr><td>Tax</td><td style="text-align:right"><strong id="genTaxAmt">$0</strong></td></tr>
-                <tr><td><strong>Total</strong></td><td style="text-align:right"><strong id="genTotal">$0</strong></td></tr>
+                <tr><td>Subtotal</td><td style="text-align:right"><strong id="genSubtotal">£0</strong></td></tr>
+                <tr><td>Discount</td><td style="text-align:right"><strong id="genDiscountAmt">−£0</strong></td></tr>
+                <tr><td>Tax</td><td style="text-align:right"><strong id="genTaxAmt">£0</strong></td></tr>
+                <tr><td><strong>Total</strong></td><td style="text-align:right"><strong id="genTotal">£0</strong></td></tr>
               </tbody>
             </table>
           </div>
@@ -216,19 +218,19 @@
     <div class="cards">
       <div class="card kpi in">
         <span class="kpi-label">Money in this month</span>
-        <span class="kpi-value money" id="finIn">$0</span>
+        <span class="kpi-value money" id="finIn">£0</span>
         <span class="kpi-sub">Payments received this month</span>
         <span class="src-tag" id="finInSrc"></span>
       </div>
       <div class="card kpi out">
         <span class="kpi-label">Money out this month</span>
-        <span class="kpi-value money" id="finOut">$0</span>
+        <span class="kpi-value money" id="finOut">£0</span>
         <span class="kpi-sub">Expenses + payroll</span>
         <span class="src-tag" id="finOutSrc"></span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Sent vs received</span>
-        <span class="kpi-value money" id="finSentVs">$0 sent · $0 received</span>
+        <span class="kpi-value money" id="finSentVs">£0 sent · £0 received</span>
         <span class="kpi-sub">Invoiced vs actually collected</span>
       </div>
     </div>
@@ -240,7 +242,7 @@
           <table>
             <thead><tr><th>Expense</th><th>Date</th><th>Amount</th><th>Actions</th></tr></thead>
             <tbody id="expenseRows"></tbody>
-            <tfoot><tr><td colspan="3"><strong>Total expenses</strong></td><td><strong id="expenseTotal">$0</strong></td></tr></tfoot>
+            <tfoot><tr><td colspan="3"><strong>Total expenses</strong></td><td><strong id="expenseTotal">£0</strong></td></tr></tfoot>
           </table>
         </div>
         <p class="muted" id="expenseEmpty" hidden>No expenses yet. Add your first expense below.</p>
@@ -249,7 +251,7 @@
           <form id="addExpenseForm" novalidate>
             <label>Description <input name="label" required placeholder="e.g. Internet bill"/></label>
             <label>Category <select name="category"><option value="rent">Rent</option><option value="software">Software</option><option value="fuel">Fuel</option><option value="marketing">Marketing</option><option value="other" selected>Other</option></select></label>
-            <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 60"/></label>
+            <label>Amount (<span data-cur-code>GBP</span>) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 60"/></label>
             <label>Date <input name="date" type="date" required/></label>
             <p class="form-error" id="addExpenseError" role="alert" hidden></p>
             <button class="btn btn-primary" type="submit">Add expense</button>
@@ -262,7 +264,7 @@
           <table>
             <thead><tr><th>Staff</th><th>Role</th><th>Monthly pay</th><th>Actions</th></tr></thead>
             <tbody id="payrollRows"></tbody>
-            <tfoot><tr><td colspan="3"><strong>Total payroll</strong></td><td><strong id="payrollTotal">$0</strong></td></tr></tfoot>
+            <tfoot><tr><td colspan="3"><strong>Total payroll</strong></td><td><strong id="payrollTotal">£0</strong></td></tr></tfoot>
           </table>
         </div>
         <p class="muted" id="payrollEmpty" hidden>No payroll entries yet. Add your first staff member below.</p>
@@ -271,7 +273,7 @@
           <form id="addPayrollForm" novalidate>
             <label>Staff name <input name="name" required placeholder="e.g. Ayesha Khan"/></label>
             <label>Role <input name="role" required placeholder="e.g. Sales Assistant"/></label>
-            <label>Monthly pay (USD) <input name="pay" type="number" min="1" step="0.01" required placeholder="e.g. 450"/></label>
+            <label>Monthly pay (<span data-cur-code>GBP</span>) <input name="pay" type="number" min="1" step="0.01" required placeholder="e.g. 450"/></label>
             <p class="form-error" id="addPayrollError" role="alert" hidden></p>
             <button class="btn btn-primary" type="submit">Add payroll entry</button>
           </form>
@@ -286,17 +288,17 @@
     <div class="cards">
       <div class="card kpi">
         <span class="kpi-label">Profit this month</span>
-        <span class="kpi-value money" id="profitThis">$0</span>
+        <span class="kpi-value money" id="profitThis">£0</span>
         <span class="kpi-sub">Income − expenses (payroll included)</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Profit last month</span>
-        <span class="kpi-value money" id="profitLast">$0</span>
+        <span class="kpi-value money" id="profitLast">£0</span>
         <span class="kpi-sub">Income − expenses</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Change vs last month</span>
-        <span class="kpi-value money" id="profitChange">$0</span>
+        <span class="kpi-value money" id="profitChange">£0</span>
         <span class="kpi-sub">—</span>
       </div>
     </div>
@@ -451,7 +453,7 @@
 
     <div class="panel">
       <h3>Reminder sequences</h3>
-      <p class="muted">The ladder has 7 steps: 3 days before the due date, due today, and 1, 3, 7, 14, and 30 days overdue. Email steps send through your connected Gmail; WhatsApp steps need WhatsApp set up on the backend.</p>
+      <p class="muted">The ladder has 7 steps: 3 days before the due date, due today, and 1, 3, 7, 14, and 30 days overdue. Email steps send through your connected Gmail; WhatsApp is not set up yet, so WhatsApp steps stay off.</p>
       <div id="reminderStepsBox"></div>
       <div class="row">
         <button class="btn btn-primary" id="saveReminderSettingsBtn" type="button" hidden>Save reminder settings</button>
@@ -586,7 +588,7 @@
     </div>
     <p class="muted" id="paymentInvoiceText"></p>
     <form id="paymentForm" novalidate>
-      <label>Amount (USD) <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 500"/></label>
+      <label>Amount (<span data-cur-code>GBP</span>) <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 500"/></label>
       <label>Date <input name="date" type="date" required/></label>
       <label id="paymentNoteLabel">Note <span class="hint">(optional)</span> <input name="note" placeholder="e.g. Bank transfer"/></label>
       <p class="muted small" id="paymentNoteHint" hidden>Payment notes are not stored by the backend yet — the amount and date are recorded on the server, the note is not.</p>
