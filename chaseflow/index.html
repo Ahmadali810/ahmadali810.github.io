@@ -4,38 +4,88 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ChaseFlow — Free Beta | Invoice Chasing &amp; Small Business Finance</title>
-<meta name="description" content="ChaseFlow free beta: chase overdue invoices, see money in and money out, and track profit. Beta Testing data included. Your data stays in your browser."/>
+<meta name="description" content="ChaseFlow free beta: chase overdue invoices, see money in and money out, and track profit. Beta Testing data included. Free during beta."/>
 <meta name="theme-color" content="#7C3AED"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand">
-      <span class="logo">ChaseFlow</span>
+      <a class="logo" href="index.html">Chase<span>Flow</span></a>
       <span class="badge beta">Beta Testing</span>
       <span class="badge free">100% free</span>
     </div>
+    <nav class="nav" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+    </nav>
     <div class="top-actions">
-      <a class="btn btn-wa" href="https://wa.me/923299642616" target="_blank" rel="noopener">Send feedback on WhatsApp</a>
-      <button class="btn btn-ghost" id="homeLoginBtn" type="button">Login</button>
+      <button class="btn btn-ghost" id="homeFeedbackBtn" type="button">Send feedback</button>
+      <a class="btn btn-ghost" href="signin.html">Sign in</a>
       <button class="btn btn-primary" id="homeGetStartedBtn" type="button">Get Started</button>
       <button class="btn btn-primary" id="homeOpenAppBtn" type="button" hidden>Open app</button>
-      <button class="btn btn-ghost" id="homeLogoutBtn" type="button" hidden>Logout</button>
+      <button class="btn btn-ghost" id="homeLogoutBtn" type="button" hidden>Sign out</button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h1>Stop chasing invoices by hand</h1>
-    <p class="lede">ChaseFlow reminds customers about overdue invoices, shows money in and money out, and tracks profit month by month. This free beta runs entirely in your browser: nothing you enter leaves your device.</p>
-    <div class="row">
-      <button class="btn btn-primary btn-lg" id="heroGetStartedBtn" type="button">Get Started — free beta</button>
-      <a class="btn btn-outline" href="#features">See what it does</a>
+    <div class="hero-grid">
+      <div>
+        <h1>Get paid without the awkward chase.</h1>
+        <p class="lede">ChaseFlow keeps every open invoice in one ledger, shows you exactly what is overdue and what lands this week, and drafts the polite reminder so you never have to write it yourself.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" id="heroGetStartedBtn" type="button">Get Started — free beta</button>
+          <a class="btn btn-ghost btn-lg" href="#features">See what it does</a>
+        </div>
+        <p class="mode-line"><span class="pill mode-local" id="modePill">Local mode</span><span class="muted" id="backendStatusLine">Backend: checking&hellip;</span></p>
+        <p class="muted">No card. No install. Free during beta.</p>
+      </div>
+      <div class="signup-card" id="authSection">
+        <div class="auth-tabs" role="tablist" aria-label="Account">
+          <button class="auth-tab active" type="button">Join free beta</button>
+          <a class="auth-tab" href="signin.html" style="text-decoration:none">Sign in</a>
+        </div>
+        <h2 id="authTitle">Create your free beta account</h2>
+        <p class="muted">One account per business. Your invoices, expenses, and payroll are kept separate per account.</p>
+        <button class="btn btn-google" id="googleSigninBtn" type="button"><span class="g-mark">G</span> Continue with Google</button>
+        <p class="muted small" id="googleSigninNote">Sign in with your Google account — your email is verified by Google, so no code is needed.</p>
+        <p class="form-error" id="googleSigninError" role="alert" hidden></p>
+        <div class="divider">or use email</div>
+        <form id="signupForm" novalidate>
+          <label>Business name <input name="business" required placeholder="e.g. Ali Trading Co" autocomplete="organization"/></label>
+          <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
+          <label>Password <input name="password" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password"/></label>
+          <p class="form-error" id="signupError" role="alert" hidden></p>
+          <button class="btn btn-primary" type="submit" style="width:100%">Create account — free beta</button>
+          <p class="muted small" style="margin-top:10px">Already have an account? <a href="signin.html">Sign in</a></p>
+        </form>
+        <p class="muted small">Honest note: this is beta-local sign-in. A password is stored in this browser only as a one-way hash (SHA-256 with salt), never in plain text, and never sent anywhere. It is not bank-grade security — it keeps accounts separate on this device. Do not reuse a password you use elsewhere.</p>
+        <div class="verify-box" id="verifyPanel" hidden>
+          <h3>Verify your email</h3>
+          <p class="muted" id="verifyIntro">We sent a 6-digit code to <strong id="verifyEmailText"></strong>. Enter it below to verify your account.</p>
+          <form id="verifyForm" novalidate>
+            <label>Verification code <input id="verifyCodeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required/></label>
+            <p class="form-error" id="verifyError" role="alert" hidden></p>
+            <p class="form-ok" id="verifyOk" role="status" hidden></p>
+            <div class="row">
+              <button class="btn btn-primary" type="submit">Verify &amp; open app</button>
+              <button class="btn btn-ghost" id="resendCodeBtn" type="button">Resend code</button>
+              <button class="btn btn-ghost" id="verifyLaterBtn" type="button">Verify later</button>
+            </div>
+          </form>
+          <p class="muted small" id="verifyStatus">You can request up to 3 codes per hour.</p>
+        </div>
+      </div>
     </div>
-    <p class="muted" id="backendStatusLine">Backend: checking&hellip;</p>
-    <p class="muted">No card. No install. Your invoices and expenses are stored only in this browser.</p>
   </section>
 
   <section id="features">
@@ -46,12 +96,20 @@
         <p>See every overdue invoice at a glance, grouped by how late it is. Draft a polite reminder, review it, and approve it. Nothing is sent without your approval.</p>
       </div>
       <div class="card feature">
+        <h3>Invoice generator</h3>
+        <p>Build a clean, professional invoice with line items, tax, and discount, then print it or send it by email. Every invoice you create lands in your ledger automatically.</p>
+      </div>
+      <div class="card feature">
         <h3>Finance hub</h3>
         <p>Money in and money out in one place: payments received, expenses, and payroll. Import invoices from a CSV file in seconds.</p>
       </div>
       <div class="card feature">
         <h3>Profit tracking</h3>
-        <p>Profit month by month, with a 6-month trend of income, expenses, and profit. December is always calculated live from your own ledger.</p>
+        <p>Profit month by month, with a 6-month trend of income, expenses, and profit. The current month is always calculated live from your own ledger.</p>
+      </div>
+      <div class="card feature">
+        <h3>Cash forecast</h3>
+        <p>See what should land in the next 7 and 30 days from your open invoices, so you know what is coming before it arrives.</p>
       </div>
       <div class="card feature">
         <h3>Gmail, connected</h3>
@@ -60,6 +118,10 @@
       <div class="card feature">
         <h3>AI drafting</h3>
         <p>When the hosted backend is connected and AI is configured, reminder drafts are written by the real AI engine. When it is off, you get a clear template draft instead — never presented as AI-written.</p>
+      </div>
+      <div class="card feature">
+        <h3>Reports &amp; export</h3>
+        <p>A monthly summary of money in, money out, and profit — and your invoices, payments, and expenses exported as CSV whenever you need them.</p>
       </div>
       <div class="card feature">
         <h3>Your data, editable</h3>
@@ -71,54 +133,57 @@
   <section class="panel">
     <h2>How it works</h2>
     <ol class="steps">
-      <li><strong>Create your account</strong> — business name, email, and a password. Your account and data live in this browser only.</li>
+      <li><strong>Create your account</strong> — business name, email, and a password, or continue with Google. Your account and data live in this browser unless a backend is connected in Settings.</li>
       <li><strong>Look around with Beta Testing data</strong> — sample invoices, expenses, and payroll are included so you can try everything. Edit or delete any of it, or add your own.</li>
       <li><strong>Chase an invoice</strong> — pick an overdue invoice, review the reminder draft, and approve it. Connect Gmail in the Email screen to send it for real.</li>
     </ol>
     <p class="muted">Beta Testing data is clearly labelled everywhere it appears. It is sample data for testing — replace it with your own numbers whenever you are ready.</p>
   </section>
 
-  <section class="panel" id="authSection">
-    <h2 id="authTitle">Create your free beta account</h2>
-    <p class="muted">One account per business. Your invoices, expenses, and payroll are kept separate per account, in this browser only.</p>
-    <div class="grid2">
-      <form id="signupForm" novalidate>
-        <h3>Sign up</h3>
-        <label>Business name <input name="business" required placeholder="e.g. Ali Trading Co" autocomplete="organization"/></label>
-        <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
-        <label>Password <input name="password" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password"/></label>
-        <p class="form-error" id="signupError" role="alert" hidden></p>
-        <button class="btn btn-primary" type="submit">Create account &amp; open app</button>
-        <p class="muted small">Already have an account? <button class="linklike" id="showLoginLink" type="button">Login</button></p>
-      </form>
-      <form id="loginForm" novalidate hidden>
-        <h3>Login</h3>
-        <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
-        <label>Password <input name="password" type="password" required placeholder="Your password" autocomplete="current-password"/></label>
-        <p class="form-error" id="loginError" role="alert" hidden></p>
-        <button class="btn btn-primary" type="submit">Login &amp; open app</button>
-        <p class="muted small">New here? <button class="linklike" id="showSignupLink" type="button">Create an account</button></p>
-      </form>
-    </div>
-    <p class="muted small">Honest note: this is beta-local sign-in. Your password is stored in this browser only as a one-way hash (SHA-256), never in plain text, and never sent anywhere. It is not bank-grade security — it keeps accounts separate on this device. Do not reuse a password you use elsewhere.</p>
-  </section>
-
   <section class="panel">
     <h2>About this beta</h2>
-    <p>ChaseFlow is in public beta testing. The site is 100% free during beta and runs entirely in your browser — your data never leaves your device unless you connect Gmail yourself.</p>
-    <p><strong>Backend:</strong> the hosted ChaseFlow backend (invoice engine and AI drafting) is the deployment step after beta. This Pages site cannot reach the engine running on a local machine, so until a hosted backend address is set in Settings, the status shows “Backend: not connected” and reminder drafts use the clearly labelled local template. Nothing here pretends to be connected when it is not.</p>
-    <p><strong>AI drafting:</strong> when the backend is connected and its AI is configured, drafts come from the real AI engine. Otherwise the status reads “AI drafting: off” and drafts are labelled “Template draft — AI off (no key configured)”. The OpenRouter key lives only on the server and is never asked for, stored, or shown here.</p>
-    <p>Found something confusing, missing, or wrong? <a href="https://wa.me/923299642616" target="_blank" rel="noopener">Tell us on WhatsApp</a> — every message is read.</p>
+    <p>ChaseFlow is in public beta testing. The site is 100% free during beta.</p>
+    <p><strong>Backend:</strong> the hosted ChaseFlow backend (invoice engine and AI drafting) is connected from Settings with its address, API key, and business ID. Until a backend address is set, the status shows “Local mode — data stays in this browser” and reminder drafts use the clearly labelled local template. Finance figures can come from the server once a backend is connected; invoices, expenses, payroll, and customers stay in this browser until the backend adds those endpoints. Nothing here pretends to be connected when it is not.</p>
+    <p><strong>AI drafting:</strong> when the backend is connected and its AI is configured, drafts come from the real AI engine. Otherwise the status reads “AI drafting: off” and drafts are labelled “Template draft — AI off (no key configured)”. No AI key is ever asked for, stored, or shown here.</p>
+    <p>Found something confusing, missing, or wrong? <button class="linklike" id="aboutFeedbackBtn" type="button">Send feedback in the app</button> — every message is read.</p>
   </section>
 </main>
 
+<!-- Feedback modal -->
+<div class="modal-backdrop" id="feedbackModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-head">
+      <h3 id="feedbackModalTitle">Send feedback</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="feedbackCancelBtn" type="button">Close</button>
+    </div>
+    <p class="muted">Tell us what is confusing, missing, or wrong. Your feedback is saved in this browser; if Gmail is connected it is also emailed to the ChaseFlow team.</p>
+    <form id="feedbackForm" novalidate>
+      <label>Your name <input name="name" required placeholder="Your name" autocomplete="name"/></label>
+      <label>Message <textarea name="message" rows="5" required placeholder="What should we fix or improve?"></textarea></label>
+      <p class="form-error" id="feedbackError" role="alert" hidden></p>
+      <p class="form-ok" id="feedbackOk" role="status" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">Send feedback</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <footer class="footer">
   <div class="wrap">
-    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser.</p>
-    <p><a href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback on WhatsApp</a> · <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a></p>
+    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser unless a backend is connected.</p>
+    <div class="foot-links">
+      <button class="linklike" id="footerFeedbackBtn" type="button">Send feedback</button>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms and Conditions</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+      <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a>
+    </div>
   </div>
 </footer>
 
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="common.js"></script>
 <script src="home.js"></script>
 </body>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Privacy Policy — ChaseFlow Free Beta</title>
+<meta name="description" content="ChaseFlow Privacy Policy: what data the free beta collects, where it is stored, and what we never do with it."/>
+<meta name="theme-color" content="#7C3AED"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <a class="logo" href="index.html">Chase<span>Flow</span></a>
+      <span class="badge beta">Beta Testing</span>
+      <span class="badge free">100% free</span>
+    </div>
+    <nav class="nav" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap legal">
+  <section class="hero">
+    <p class="eyebrow">ChaseFlow — Free Beta</p>
+    <h1>Privacy Policy</h1>
+    <p class="muted">Last updated: 9 December 2026. This policy describes what ChaseFlow collects, where your data lives, and what we never do with it.</p>
+  </section>
+
+  <section>
+    <h2>1. The short version</h2>
+    <p>ChaseFlow is a free beta for small businesses to chase overdue invoices and track money in, money out, and profit. Your business data — invoices, expenses, payroll, customers, and drafts — is stored in your own web browser (localStorage) on your device. We do not run a ChaseFlow database that holds your ledger, and we do not sell your data. Email is only sent through your own Gmail account, after you connect it yourself.</p>
+
+    <h2>2. What we collect</h2>
+    <p><strong>Account details you enter.</strong> When you create an account, you give us a business name, an email address, and a password. The password is stored in your browser only as a one-way hash (SHA-256 with a salt). We never see or store your plain-text password.</p>
+    <p><strong>Business data you enter.</strong> Invoices, customers, expenses, payroll entries, drafts, and feedback you write are stored in your browser's localStorage, per account, on your device. Until you connect a backend in Settings, none of it leaves your device.</p>
+    <p><strong>Feedback.</strong> If you use the in-app feedback form, your name and message are stored in your browser. If Gmail is connected, the feedback is also emailed to the ChaseFlow team. Feedback is used only to improve ChaseFlow.</p>
+    <p><strong>Google sign-in and Gmail (only if you connect them).</strong> If you use “Continue with Google”, Google verifies your email address and shares your name and email with ChaseFlow so we can create or open your account. If you connect Gmail, ChaseFlow talks to the Gmail API directly from your browser using the Google OAuth Client ID you provide. Your emails are read, sent, and managed in your browser; they are not copied to any ChaseFlow server. Your Google sign-in stays between you and Google, and you can disconnect Gmail at any time from the Email screen.</p>
+    <p><strong>Backend connection (only if you configure one).</strong> If you enter a backend address, API key, and business ID in Settings, ChaseFlow sends requests to that backend for finance figures and AI reminder drafts. That backend is a server you (or the ChaseFlow team) operate; the data it receives is what is needed to answer those requests. If no backend is configured, ChaseFlow makes no such requests.</p>
+    <p><strong>What we do not collect.</strong> We do not ask for payment card details — the beta is free and no card is required. We do not use analytics or advertising trackers on this site.</p>
+
+    <h2>3. Third-party services</h2>
+    <p>This site loads fonts from Google Fonts, and the Google sign-in and Gmail features load Google's own libraries. When those load, Google may receive your IP address and browser details, under Google's own privacy policy. We do not control that. No other third-party service is loaded by this site.</p>
+
+    <h2>4. How your data is used</h2>
+    <p>Your data is used only to run ChaseFlow for you: to show your ledger, draft reminders, calculate finance and profit, and send emails you ask us to send through your own Gmail account. We do not use your business data for advertising, and we do not sell it or share it with anyone else.</p>
+
+    <h2>5. Where your data lives</h2>
+    <p>By default, your data lives only in your browser on your device. That means it does not sync between devices: signing up on another device creates a separate account there. If you connect a backend, the finance and AI requests described above go to that backend's server. We do not state a server location for the backend, because it depends on where that backend is hosted.</p>
+
+    <h2>6. Deleting your data</h2>
+    <p>Because your data is stored in your browser, you can delete it by clearing this site's browser storage, or by using “Reset Beta Testing data” in Settings (which replaces your entries with the sample data — use it only if you mean to). Signing out does not delete your data; it stays in the browser until you clear it. If you emailed us feedback and want it deleted, contact us (see the Contact page) and we will delete the copy we hold.</p>
+
+    <h2>7. Children's privacy</h2>
+    <p>ChaseFlow is a business tool and is not directed at children. We do not knowingly collect personal information from anyone under 16.</p>
+
+    <h2>8. Changes to this policy</h2>
+    <p>If this policy changes, the “Last updated” date above will change, and material changes will be noted on the home page. Continued use of ChaseFlow after a change means you accept the updated policy.</p>
+
+    <h2>9. Contact</h2>
+    <p>Questions about this policy: see the <a href="contact.html">Contact page</a>.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>ChaseFlow — free beta. Built by Ahmad Ali.</p>
+    <div class="foot-links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms and Conditions</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+      <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

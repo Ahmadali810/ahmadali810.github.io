@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Signed out — ChaseFlow Free Beta</title>
+<meta name="description" content="You have been signed out of ChaseFlow."/>
+<meta name="theme-color" content="#7C3AED"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <a class="logo" href="index.html">Chase<span>Flow</span></a>
+      <span class="badge beta">Beta Testing</span>
+      <span class="badge free">100% free</span>
+    </div>
+    <nav class="nav" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div style="max-width:520px;margin:0 auto">
+      <div class="signup-card" style="margin-top:12px;text-align:center">
+        <h1 style="font-size:1.6rem">You have been signed out.</h1>
+        <p class="muted">Your ChaseFlow session on this browser is closed. Your invoices, expenses, and payroll are still saved in this browser, under your account — sign back in to pick up where you left off.</p>
+        <div class="row" style="justify-content:center">
+          <a class="btn btn-primary btn-lg" href="signin.html">Sign in</a>
+          <a class="btn btn-ghost btn-lg" href="index.html">Back to home</a>
+        </div>
+        <p class="muted small">On a shared device? Close the browser tab as well, so nobody else opens your account from this browser.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>ChaseFlow — free beta. Built by Ahmad Ali.</p>
+    <div class="foot-links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms and Conditions</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+      <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* This page is only reachable right after a logout: the logout action
+   sets chaseflow_signed_out_v1 in sessionStorage. A direct visit with
+   no logout behind it goes back home. */
+(function () {
+  'use strict';
+  var flag = null;
+  try { flag = sessionStorage.getItem('chaseflow_signed_out_v1'); } catch (e) { /* ignore */ }
+  if (!flag) { window.location.href = 'index.html'; }
+})();
+</script>
+</body>
+</html>

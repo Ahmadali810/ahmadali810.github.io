@@ -6,35 +6,46 @@
 <title>ChaseFlow App — Free Beta | Invoice Chasing &amp; Small Business Finance</title>
 <meta name="description" content="ChaseFlow free beta app: chase overdue invoices, see money in and money out, and track profit."/>
 <meta name="theme-color" content="#7C3AED"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand">
-      <a class="logo" href="index.html">ChaseFlow</a>
+      <a class="logo" href="index.html">Chase<span>Flow</span></a>
       <span class="badge beta">Beta Testing</span>
       <span class="badge free">100% free</span>
     </div>
+    <nav class="nav" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+    </nav>
     <div class="top-actions">
+      <span class="pill mode-local" id="modePill">Local mode</span>
       <span class="pill status-pill" id="backendPill">Backend: checking…</span>
       <span class="pill status-pill" id="aiPill">AI drafting: checking…</span>
       <span class="biz-name" id="bizName"></span>
-      <a class="btn btn-wa" href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback</a>
-      <button class="btn btn-ghost" id="logoutBtn" type="button">Logout</button>
+      <button class="btn btn-ghost" id="feedbackBtn" type="button">Send feedback</button>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Sign out</button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h1>Invoice chasing &amp; finance, in one place</h1>
-    <p class="lede">ChaseFlow reminds customers about overdue invoices, shows money in and money out, and tracks profit month by month. This free beta runs entirely in your browser: nothing you enter leaves your device.</p>
-    <p class="biz">Business: <strong id="bizNameLine"></strong> <span class="muted">(Beta Testing data — edit or delete any of it, or add your own below)</span></p>
+    <div class="beta-strip"><strong>Free beta</strong> — free during beta, no card required. <span id="modeLine">Local mode — data stays in this browser.</span></div>
+    <p class="biz" style="margin-top:12px">Business: <strong id="bizNameLine"></strong> <span class="muted">(Beta Testing data — edit or delete any of it, or add your own below)</span></p>
     <nav class="tabs" role="tablist" aria-label="ChaseFlow screens">
       <button class="tab active" data-screen="dashboard" role="tab" aria-selected="true" type="button">Dashboard</button>
       <button class="tab" data-screen="finance" role="tab" aria-selected="false" type="button">Finance</button>
       <button class="tab" data-screen="profit" role="tab" aria-selected="false" type="button">Profit</button>
+      <button class="tab" data-screen="reports" role="tab" aria-selected="false" type="button">Reports</button>
       <button class="tab" data-screen="email" role="tab" aria-selected="false" type="button">Email</button>
       <button class="tab" data-screen="settings" role="tab" aria-selected="false" type="button">Settings</button>
     </nav>
@@ -42,41 +53,85 @@
 
   <!-- ============ DASHBOARD ============ -->
   <section id="screen-dashboard" class="screen active">
+    <div class="overdue-hero">
+      <p class="eyebrow">Overdue right now</p>
+      <p class="overdue-number money" id="kpiOverdue">$0</p>
+      <p class="overdue-sub" id="overdueSub">across 0 invoices</p>
+      <div class="aging-bar" id="agingBar" aria-label="Overdue amounts by age"></div>
+      <div class="bucket-pills" id="bucketPills"></div>
+    </div>
+
     <div class="cards">
-      <div class="card kpi overdue">
-        <span class="kpi-label">Overdue — 0 invoices</span>
-        <span class="kpi-value" id="kpiOverdue">$0</span>
-        <span class="kpi-sub">Unpaid past the due date</span>
-      </div>
       <div class="card kpi">
         <span class="kpi-label">Expected this week</span>
-        <span class="kpi-value" id="kpiExpected">$0</span>
-        <span class="kpi-sub">Due in the next 7 days</span>
+        <span class="kpi-value money" id="kpiExpected">$0</span>
+        <span class="kpi-sub" id="kpiExpectedSub">Due in the next 7 days</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Collected this month</span>
-        <span class="kpi-value" id="kpiCollected">$0</span>
-        <span class="kpi-sub">Payments received this month</span>
+        <span class="kpi-value money green" id="kpiCollected">$0</span>
+        <span class="kpi-sub" id="kpiCollectedSub">Payments received this month</span>
       </div>
       <div class="card kpi">
-        <span class="kpi-label">Total invoiced</span>
-        <span class="kpi-value" id="kpiInvoiced">$0</span>
-        <span class="kpi-sub">All invoices in the ledger</span>
+        <span class="kpi-label">Open invoices</span>
+        <span class="kpi-value money" id="kpiInvoiced">0</span>
+        <span class="kpi-sub" id="kpiInvoicedSub">Still to collect</span>
       </div>
     </div>
 
-    <h2>How overdue is it?</h2>
-    <div class="buckets" id="buckets"></div>
+    <div class="panel">
+      <h2>Cash forecast</h2>
+      <p class="muted">What your open invoices should bring in, from balances still owed — not from promises.</p>
+      <div class="cards" style="margin-bottom:0">
+        <div class="card kpi">
+          <span class="kpi-label">Due in the next 7 days</span>
+          <span class="kpi-value money" id="forecast7">$0</span>
+          <span class="kpi-sub" id="forecast7Sub">—</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Due in the next 30 days</span>
+          <span class="kpi-value money" id="forecast30">$0</span>
+          <span class="kpi-sub" id="forecast30Sub">—</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Overdue now</span>
+          <span class="kpi-value money" id="forecastOverdue">$0</span>
+          <span class="kpi-sub">Already past the due date — chase these first</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin:6px 0 2px">
+      <button class="btn btn-primary" id="scrollToGeneratorBtn" type="button">Create invoice</button>
+      <button class="btn btn-ghost" id="scrollToCsvBtn" type="button">Import CSV</button>
+    </div>
 
     <h2>Invoice ledger <span class="badge beta">Beta Testing data</span></h2>
-    <p class="muted">Mark an invoice paid and reminders stop for it automatically. Edit or delete any invoice with the buttons on its row.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Due date</th><th>Status</th><th>Reminder</th><th>Actions</th></tr></thead>
-        <tbody id="invoiceRows"></tbody>
-      </table>
+    <p class="muted">Mark an invoice paid and reminders stop for it automatically. Record a partial payment and the balance moves buckets. Click an invoice to view, print, or send it.</p>
+    <div class="ledger-toolbar">
+      <input class="search" id="ledgerSearch" type="search" placeholder="Search customer or invoice #" aria-label="Search customer or invoice number"/>
+      <select id="ledgerStatusFilter" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="unpaid">Unpaid</option>
+        <option value="partial">Partially paid</option>
+        <option value="paid">Paid</option>
+      </select>
+      <input id="ledgerDateFrom" type="date" aria-label="Due from date"/>
+      <input id="ledgerDateTo" type="date" aria-label="Due to date"/>
+      <button class="btn btn-ghost btn-sm" id="ledgerClearFilters" type="button">Clear filters</button>
     </div>
-    <p class="muted" id="invoiceEmpty" hidden>No invoices yet. Add your first invoice below, or import a CSV.</p>
+    <div class="filter-pills" id="ledgerBucketPills" role="group" aria-label="Filter by age">
+      <button class="filter-pill active" data-bucket="all" type="button">All</button>
+      <button class="filter-pill" data-bucket="current" type="button">Current</button>
+      <button class="filter-pill" data-bucket="1-7" type="button">1–7 days</button>
+      <button class="filter-pill" data-bucket="8-14" type="button">8–14 days</button>
+      <button class="filter-pill" data-bucket="15-30" type="button">15–30 days</button>
+      <button class="filter-pill" data-bucket="30+" type="button">30+ days</button>
+      <button class="filter-pill" data-bucket="paid" type="button">Paid</button>
+    </div>
+    <p class="muted small" id="ledgerCount" role="status"></p>
+    <div class="ledger-list" id="ledgerList"></div>
+    <p class="muted" id="invoiceEmpty" hidden>No invoices match these filters. Clear the filters, or create your first invoice below.</p>
 
     <div class="panel" id="draftPanel" hidden>
       <h3>Reminder draft <span class="badge beta" id="draftKindBadge">Template draft</span></h3>
@@ -92,31 +147,61 @@
         <button class="btn btn-ghost" id="discardDraftBtn" type="button">Discard draft</button>
       </div>
       <p class="muted small" id="gmailSendNote" hidden>Gmail is connected — “Send via Gmail” sends this reminder for real to the customer’s email on file. Add the customer’s email in the invoice edit form first if it is missing.</p>
+      <p class="muted small" id="approvalNote" hidden>Approval is off in Settings — you can send this draft directly without approving it first.</p>
     </div>
 
     <h2>Customers</h2>
-    <p class="muted">Every customer in your ledger. Rename a customer to update all of their invoices at once. Deleting a customer removes their invoices too — you will be asked to confirm.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Customer</th><th>Invoices</th><th>Total invoiced</th><th>Unpaid</th><th>Actions</th></tr></thead>
-        <tbody id="customerRows"></tbody>
-      </table>
-    </div>
+    <p class="muted">Every customer in your ledger. Open a customer to see payment history, total owed, and reliability.</p>
+    <div class="ledger-list" id="customerList"></div>
     <p class="muted" id="customerEmpty" hidden>No customers yet. Add an invoice to create your first customer.</p>
 
     <div class="grid2">
-      <div class="panel">
-        <h3>Add an invoice</h3>
-        <form id="addInvoiceForm" novalidate>
+      <div class="panel" id="generatorPanel">
+        <h3>Create an invoice</h3>
+        <p class="muted">A clean, professional invoice. It saves straight into your ledger, and you can print it or send it by email from the invoice view.</p>
+        <form id="genForm" novalidate>
           <label>Customer <input name="client" required placeholder="Customer name"/></label>
-          <label>Customer email (optional, for Gmail reminders) <input name="clientEmail" type="email" placeholder="customer@example.com"/></label>
-          <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 850"/></label>
+          <label>Customer email <span class="hint">(for email sending)</span> <input name="clientEmail" type="email" placeholder="customer@example.com"/></label>
+          <label>Customer address <span class="hint">(optional, shown on the invoice)</span> <input name="customerAddress" placeholder="Street, city"/></label>
+          <div class="grid2" style="gap:12px">
+            <label>Invoice number <input name="invoiceNumber" id="genInvoiceNumber" readonly/></label>
+            <label>Issue date <input name="issueDate" id="genIssueDate" type="date" required/></label>
+          </div>
           <label>Due date <input name="due" type="date" required/></label>
-          <p class="form-error" id="addInvoiceError" role="alert" hidden></p>
-          <button class="btn btn-primary" type="submit">Add invoice</button>
+          <div class="line-items-head">
+            <label style="margin:0">Line items</label>
+            <button class="btn btn-ghost btn-sm" id="genAddItem" type="button">+ Add item</button>
+          </div>
+          <div id="genItems"></div>
+          <div class="grid2" style="gap:12px">
+            <label>Discount <select name="discountType" id="genDiscountType"><option value="amount">Amount ($)</option><option value="percent">Percent (%)</option></select></label>
+            <label>Discount value <input name="discountValue" id="genDiscountValue" type="number" min="0" step="0.01" value="0"/></label>
+          </div>
+          <label>Tax rate (%) <input name="taxRate" id="genTaxRate" type="number" min="0" step="0.01" value="0"/></label>
+          <label>Payment link <span class="hint">(optional — printed on the invoice)</span> <input name="paymentLink" type="url" placeholder="https://pay.example.com/invoice-1007"/></label>
+          <label>Notes <span class="hint">(optional)</span> <textarea name="notes" rows="2" placeholder="Thank you for your business."></textarea></label>
+          <div class="table-wrap" style="box-shadow:none">
+            <table>
+              <tbody>
+                <tr><td>Subtotal</td><td style="text-align:right"><strong id="genSubtotal">$0</strong></td></tr>
+                <tr><td>Discount</td><td style="text-align:right"><strong id="genDiscountAmt">−$0</strong></td></tr>
+                <tr><td>Tax</td><td style="text-align:right"><strong id="genTaxAmt">$0</strong></td></tr>
+                <tr><td><strong>Total</strong></td><td style="text-align:right"><strong id="genTotal">$0</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <label>Repeat <span class="hint">(optional — auto-generates the next invoice)</span>
+            <select name="recurring" id="genRecurring">
+              <option value="">Does not repeat</option>
+              <option value="weekly">Repeats weekly</option>
+              <option value="monthly">Repeats monthly</option>
+            </select>
+          </label>
+          <p class="form-error" id="genError" role="alert" hidden></p>
+          <button class="btn btn-primary" type="submit" style="width:100%">Create invoice</button>
         </form>
       </div>
-      <div class="panel">
+      <div class="panel" id="csvPanel">
         <h3>Import invoices from CSV</h3>
         <p class="muted">CSV columns: <code>invoice, customer, amount, due-date</code> (due date as YYYY-MM-DD). Example row: <code>INV-2001, Ali Stores, 950, 2026-12-20</code>. The file is read in your browser only.</p>
         <label class="file-label">Choose CSV file <input id="csvInput" type="file" accept=".csv,text/csv"/></label>
@@ -130,17 +215,19 @@
     <div class="cards">
       <div class="card kpi in">
         <span class="kpi-label">Money in this month</span>
-        <span class="kpi-value" id="finIn">$0</span>
+        <span class="kpi-value money" id="finIn">$0</span>
         <span class="kpi-sub">Payments received this month</span>
+        <span class="src-tag" id="finInSrc"></span>
       </div>
       <div class="card kpi out">
         <span class="kpi-label">Money out this month</span>
-        <span class="kpi-value" id="finOut">$0</span>
+        <span class="kpi-value money" id="finOut">$0</span>
         <span class="kpi-sub">Expenses + payroll</span>
+        <span class="src-tag" id="finOutSrc"></span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Sent vs received</span>
-        <span class="kpi-value" id="finSentVs">$0 sent · $0 received</span>
+        <span class="kpi-value money" id="finSentVs">$0 sent · $0 received</span>
         <span class="kpi-sub">Invoiced vs actually collected</span>
       </div>
     </div>
@@ -197,17 +284,17 @@
     <div class="cards">
       <div class="card kpi">
         <span class="kpi-label">Profit this month</span>
-        <span class="kpi-value" id="profitThis">$0</span>
+        <span class="kpi-value money" id="profitThis">$0</span>
         <span class="kpi-sub">Income − expenses (payroll included)</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Profit last month</span>
-        <span class="kpi-value" id="profitLast">$0</span>
+        <span class="kpi-value money" id="profitLast">$0</span>
         <span class="kpi-sub">Income − expenses</span>
       </div>
       <div class="card kpi">
         <span class="kpi-label">Change vs last month</span>
-        <span class="kpi-value" id="profitChange">$0</span>
+        <span class="kpi-value money" id="profitChange">$0</span>
         <span class="kpi-sub">—</span>
       </div>
     </div>
@@ -221,6 +308,36 @@
         <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr></thead>
         <tbody id="trendRows"></tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section id="screen-reports" class="screen">
+    <h2>Reports</h2>
+    <p class="muted">A monthly summary of your business, and your data exported as CSV. Figures come from your ledger, expenses, and payroll in this browser — or from the backend finance figures when one is connected.</p>
+    <div class="panel">
+      <div class="row" style="margin-top:0">
+        <label style="margin:0">Month <input id="reportMonth" type="month"/></label>
+        <button class="btn btn-primary" id="refreshReportBtn" type="button">Show report</button>
+      </div>
+      <div class="cards" id="reportCards"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th>Amount</th><th>Balance owed</th></tr></thead>
+          <tbody id="reportRows"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="reportEmpty" hidden>No invoices were issued in this month.</p>
+    </div>
+    <div class="panel">
+      <h3>Export as CSV</h3>
+      <p class="muted">Downloads a CSV file to your device. Nothing is uploaded anywhere.</p>
+      <div class="row">
+        <button class="btn btn-primary" id="exportInvoicesBtn" type="button">Export invoices</button>
+        <button class="btn btn-primary" id="exportPaymentsBtn" type="button">Export payments</button>
+        <button class="btn btn-primary" id="exportExpensesBtn" type="button">Export expenses</button>
+      </div>
+      <p class="muted" id="exportStatus" role="status"></p>
     </div>
   </section>
 
@@ -243,6 +360,7 @@
         </ol>
         <form id="clientIdForm" novalidate>
           <label>Google OAuth Client ID <input id="clientIdInput" placeholder="123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com" autocomplete="off"/></label>
+          <p class="muted small">This is the same Client ID “Continue with Google” uses on the home page — save it once and both work.</p>
           <p class="form-error" id="clientIdError" role="alert" hidden></p>
           <div class="row">
             <button class="btn btn-primary" type="submit">Save Client ID</button>
@@ -315,7 +433,65 @@
       </form>
       <p id="settingsBackendStatus" role="status">Backend: not connected — no backend address set.</p>
       <p id="settingsAiStatus" role="status">AI drafting: off (no key configured).</p>
+      <form id="apiCredsForm" novalidate>
+        <label>Backend API key <input id="apiKeyInput" type="password" placeholder="Paste the engine API key (X-API-Key)" autocomplete="off"/></label>
+        <label>Business ID <input id="businessIdInput" placeholder="Your business UUID on the backend" autocomplete="off"/></label>
+        <p class="muted small">The API key and business ID are needed for the backend's finance and AI endpoints, which are API-key authed and business-scoped. They are stored in this browser only. Invoices, expenses, payroll, and customers have no backend endpoints yet, so they stay in this browser even when the backend is connected.</p>
+        <p class="form-error" id="apiCredsError" role="alert" hidden></p>
+        <p class="form-ok" id="apiCredsOk" role="status" hidden></p>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Save API key &amp; business ID</button>
+          <button class="btn btn-ghost" id="clearApiCredsBtn" type="button">Clear</button>
+        </div>
+      </form>
       <p class="muted small">Note: this Pages site cannot reach an engine running on a local machine (localhost) — a browser page served over HTTPS cannot call http://localhost. The hosted backend is the deployment step after beta. Until then the status honestly shows “not connected” and drafts use the labelled template.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Reminder sequences</h3>
+      <p class="muted">ChaseFlow chases an invoice on day 1, 3, 7, 14, and 30 after the due date. Email steps send through your connected Gmail; WhatsApp steps are shown honestly below — WhatsApp sending is not set up yet, so those steps stay off.</p>
+      <div class="check-row">
+        <input type="checkbox" id="approvalToggle" checked/>
+        <label for="approvalToggle"><strong>Require approval before a reminder is sent.</strong><br/><span class="toggle-note">When on, every reminder draft must be approved before it can be sent. When off, you can send a draft directly from the draft panel.</span></label>
+      </div>
+      <p class="muted small">Stop-on-payment: marking an invoice paid — in full — stops its reminder sequence automatically, and any unpaid balance is what the sequence chases.</p>
+      <div class="row">
+        <button class="btn btn-primary" id="runLadderBtn" type="button">Run reminder sequence now</button>
+        <span class="muted" id="runLadderStatus" role="status"></span>
+      </div>
+      <p class="muted small">“Run reminder sequence now” asks the connected backend to run one reminder pass (POST /ladder/run). It needs a backend address, API key, and business ID — otherwise it tells you so and does nothing.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Google sign-in</h3>
+      <p class="muted">The same Google OAuth Client ID powers Gmail and “Continue with Google” on the home page. Paste it once here and both use it.</p>
+      <form id="googleClientForm" novalidate>
+        <label>Google OAuth Client ID <input id="googleClientInput" placeholder="123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com" autocomplete="off"/></label>
+        <p class="form-error" id="googleClientError" role="alert" hidden></p>
+        <p class="form-ok" id="googleClientOk" role="status" hidden></p>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Save Client ID</button>
+        </div>
+      </form>
+      <p class="muted small" id="googleClientStatus">Google sign-in is not configured yet — no Client ID saved.</p>
+    </div>
+
+    <div class="panel" id="verifyPanel">
+      <h3>Email verification</h3>
+      <p id="verifyStateText" role="status">Checking verification status…</p>
+      <div id="verifyFormBox" hidden>
+        <p class="muted">Enter the 6-digit code sent to <strong id="verifyEmailText"></strong>. You can request up to 3 codes per hour.</p>
+        <form id="verifyForm" novalidate>
+          <label>Verification code <input id="verifyCodeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required/></label>
+          <p class="form-error" id="verifyError" role="alert" hidden></p>
+          <p class="form-ok" id="verifyOk" role="status" hidden></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit">Verify email</button>
+            <button class="btn btn-ghost" id="resendCodeBtn" type="button">Send a code</button>
+          </div>
+        </form>
+        <p class="muted small" id="verifySendNote"></p>
+      </div>
     </div>
 
     <div class="panel">
@@ -334,12 +510,13 @@
   <section class="howto panel">
     <h2>How to test this beta</h2>
     <ol>
-      <li><strong>Look around:</strong> Dashboard shows what is overdue, Finance shows money in and out, Profit shows the monthly trend, Email connects your Gmail.</li>
+      <li><strong>Look around:</strong> Dashboard shows what is overdue, Finance shows money in and out, Profit shows the monthly trend, Reports shows the monthly summary and CSV export, Email connects your Gmail.</li>
+      <li><strong>Create an invoice:</strong> use the invoice generator — line items, tax, discount, due date — then view it, print it, or send it by email from the invoice view.</li>
       <li><strong>Try a reminder:</strong> on any unpaid invoice, click “Draft reminder”, read the draft, edit it if you like, then approve it or discard it. Nothing is sent without your approval. If Gmail is connected, you can send it for real from the draft panel.</li>
-      <li><strong>Try mark paid:</strong> marking an invoice paid stops its reminders and adds it to this month’s collections.</li>
+      <li><strong>Try a partial payment:</strong> open an invoice and record part of the amount — the balance, the buckets, and the forecast update at once. Mark it paid in full and its reminders stop.</li>
+      <li><strong>Try a customer view:</strong> open any customer to see payment history, total owed, and reliability.</li>
       <li><strong>Edit everything:</strong> every invoice, expense, payroll entry, and customer has Edit and Delete buttons. Changes update the dashboard, finance, and profit screens immediately.</li>
-      <li><strong>Add your own data:</strong> add an invoice or expense, or import a CSV. It is saved only in this browser (localStorage) — nothing is uploaded anywhere.</li>
-      <li><strong>Tell us what to fix:</strong> use the WhatsApp feedback button at the top. What is confusing, missing, or wrong?</li>
+      <li><strong>Tell us what to fix:</strong> use the “Send feedback” button at the top. What is confusing, missing, or wrong?</li>
     </ol>
     <p class="muted">All figures on this page are Beta Testing data, shown so you can try the app before adding your own numbers. No real business data is included.</p>
   </section>
@@ -348,13 +525,91 @@
 <!-- Edit modal -->
 <div class="modal-backdrop" id="editModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-    <h3 id="editModalTitle">Edit</h3>
+    <div class="modal-head">
+      <h3 id="editModalTitle">Edit</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="editCancelBtn" type="button">Close</button>
+    </div>
     <form id="editForm" novalidate>
       <div id="editFields"></div>
       <p class="form-error" id="editError" role="alert" hidden></p>
       <div class="row">
         <button class="btn btn-primary" type="submit">Save changes</button>
-        <button class="btn btn-ghost" id="editCancelBtn" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Invoice view modal -->
+<div class="modal-backdrop" id="invoiceModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+    <div class="modal-head">
+      <h3 id="invoiceModalTitle">Invoice</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="invoiceCloseBtn" type="button">Close</button>
+    </div>
+    <div id="invoicePrintArea"></div>
+    <p class="form-error" id="invoiceSendError" role="alert" hidden></p>
+    <p class="form-ok" id="invoiceSendOk" role="status" hidden></p>
+    <div class="row">
+      <button class="btn btn-primary" id="invoiceSendEmailBtn" type="button">Send via email</button>
+      <button class="btn btn-primary" id="invoicePrintBtn" type="button">Print / save as PDF</button>
+      <button class="btn btn-ghost" id="invoiceRecordPaymentBtn" type="button">Record payment</button>
+      <button class="btn btn-ghost" id="invoiceEditBtn" type="button">Edit invoice</button>
+    </div>
+    <div class="panel" id="ladderBox" style="margin:14px 0 0">
+      <h3>Reminder sequence</h3>
+      <p class="muted small" id="ladderStatusText">—</p>
+      <div id="ladderSteps"></div>
+      <p class="muted small">Email steps are drafted from the reminder panel and sent through your connected Gmail. WhatsApp steps are not set up yet — they stay off and are never presented as working.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Record payment modal -->
+<div class="modal-backdrop" id="paymentModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal-head">
+      <h3 id="paymentModalTitle">Record payment</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="paymentCancelBtn" type="button">Close</button>
+    </div>
+    <p class="muted" id="paymentInvoiceText"></p>
+    <form id="paymentForm" novalidate>
+      <label>Amount (USD) <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 500"/></label>
+      <label>Date <input name="date" type="date" required/></label>
+      <label>Note <span class="hint">(optional)</span> <input name="note" placeholder="e.g. Bank transfer"/></label>
+      <p class="form-error" id="paymentError" role="alert" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">Record payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Customer view modal -->
+<div class="modal-backdrop" id="customerModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
+    <div class="modal-head">
+      <h3 id="customerModalTitle">Customer</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="customerCloseBtn" type="button">Close</button>
+    </div>
+    <div id="customerModalBody"></div>
+  </div>
+</div>
+
+<!-- Feedback modal -->
+<div class="modal-backdrop" id="feedbackModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-head">
+      <h3 id="feedbackModalTitle">Send feedback</h3>
+      <button class="btn btn-ghost btn-sm close-pill" id="feedbackCancelBtn" type="button">Close</button>
+    </div>
+    <p class="muted">Tell us what is confusing, missing, or wrong. Your feedback is saved in this browser; if Gmail is connected it is also emailed to the ChaseFlow team.</p>
+    <form id="feedbackForm" novalidate>
+      <label>Your name <input name="name" required placeholder="Your name" autocomplete="name"/></label>
+      <label>Message <textarea name="message" rows="5" required placeholder="What should we fix or improve?"></textarea></label>
+      <p class="form-error" id="feedbackError" role="alert" hidden></p>
+      <p class="form-ok" id="feedbackOk" role="status" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">Send feedback</button>
       </div>
     </form>
   </div>
@@ -362,8 +617,15 @@
 
 <footer class="footer">
   <div class="wrap">
-    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser.</p>
-    <p><a href="https://wa.me/923299642616" target="_blank" rel="noopener">Feedback on WhatsApp</a> · <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a></p>
+    <p>ChaseFlow — free beta. Built by Ahmad Ali. Beta Testing data only; your entries stay in your browser unless a backend is connected.</p>
+    <div class="foot-links">
+      <button class="linklike" id="footerFeedbackBtn" type="button">Send feedback</button>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms and Conditions</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+      <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a>
+    </div>
   </div>
 </footer>
 

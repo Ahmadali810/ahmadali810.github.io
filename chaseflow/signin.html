@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Sign in — ChaseFlow Free Beta</title>
+<meta name="description" content="Sign in to your ChaseFlow free beta account."/>
+<meta name="theme-color" content="#7C3AED"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <a class="logo" href="index.html">Chase<span>Flow</span></a>
+      <span class="badge beta">Beta Testing</span>
+      <span class="badge free">100% free</span>
+    </div>
+    <nav class="nav" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+    </nav>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="index.html#authSection">Create account</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div style="max-width:520px;margin:0 auto">
+      <div class="signup-card" style="margin-top:12px">
+        <h1 style="font-size:1.6rem">Sign in to ChaseFlow</h1>
+        <p class="muted">Welcome back. Your ledger is waiting where you left it.</p>
+
+        <div id="alreadySignedIn" hidden>
+          <p>You are already signed in as <strong id="alreadyEmail"></strong>.</p>
+          <div class="row">
+            <a class="btn btn-primary" href="app.html">Open app</a>
+            <button class="btn btn-ghost" id="switchAccountBtn" type="button">Sign in with a different account</button>
+          </div>
+        </div>
+
+        <div id="signinBox">
+          <button class="btn btn-google" id="googleSigninBtn" type="button"><span class="g-mark">G</span> Continue with Google</button>
+          <p class="muted small" id="googleSigninNote">Sign in with your Google account — your email is verified by Google, so no code is needed.</p>
+          <p class="form-error" id="googleSigninError" role="alert" hidden></p>
+          <div class="divider">or use email</div>
+          <form id="loginForm" novalidate>
+            <label>Email <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email"/></label>
+            <label>Password <input name="password" type="password" required placeholder="Your password" autocomplete="current-password"/></label>
+            <p class="form-error" id="loginError" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit" style="width:100%">Sign in &amp; open app</button>
+          </form>
+          <p class="muted small" style="margin-top:12px">New here? <a href="index.html#authSection">Create a free beta account</a></p>
+          <p class="muted small">Honest note: this is beta-local sign-in. Your password is checked in this browser only against a one-way hash (SHA-256 with salt), never sent anywhere. It is not bank-grade security — it keeps accounts separate on this device.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>ChaseFlow — free beta. Built by Ahmad Ali.</p>
+    <div class="foot-links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms and Conditions</a>
+      <a href="contact.html">Contact</a>
+      <a href="security.html">Security</a>
+      <a href="https://ahmadali810.github.io/">ahmadali810.github.io</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js"></script>
+<script src="signin.js"></script>
+</body>
+</html>
