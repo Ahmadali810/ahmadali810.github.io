@@ -40,6 +40,7 @@
 <main class="wrap">
   <section class="hero">
     <div class="beta-strip"><strong>Free beta</strong> — free during beta, no card required. <span id="modeLine">Local mode — data stays in this browser.</span></div>
+    <p class="form-error" id="backendErrorBanner" role="alert" hidden></p>
     <p class="biz" style="margin-top:12px">Business: <strong id="bizNameLine"></strong> <span class="muted">(Beta Testing data — edit or delete any of it, or add your own below)</span></p>
     <nav class="tabs" role="tablist" aria-label="ChaseFlow screens">
       <button class="tab active" data-screen="dashboard" role="tab" aria-selected="true" type="button">Dashboard</button>
@@ -247,6 +248,7 @@
           <h3>Add an expense</h3>
           <form id="addExpenseForm" novalidate>
             <label>Description <input name="label" required placeholder="e.g. Internet bill"/></label>
+            <label>Category <select name="category"><option value="rent">Rent</option><option value="software">Software</option><option value="fuel">Fuel</option><option value="marketing">Marketing</option><option value="other" selected>Other</option></select></label>
             <label>Amount (USD) <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 60"/></label>
             <label>Date <input name="date" type="date" required/></label>
             <p class="form-error" id="addExpenseError" role="alert" hidden></p>
@@ -436,7 +438,7 @@
       <form id="apiCredsForm" novalidate>
         <label>Backend API key <input id="apiKeyInput" type="password" placeholder="Paste the engine API key (X-API-Key)" autocomplete="off"/></label>
         <label>Business ID <input id="businessIdInput" placeholder="Your business UUID on the backend" autocomplete="off"/></label>
-        <p class="muted small">The API key and business ID are needed for the backend's finance and AI endpoints, which are API-key authed and business-scoped. They are stored in this browser only. Invoices, expenses, payroll, and customers have no backend endpoints yet, so they stay in this browser even when the backend is connected.</p>
+        <p class="muted small">The API key and business ID are needed for the backend's API-key authed, business-scoped endpoints. They are stored in this browser only. When all three are set and the backend answers, invoices, customers, expenses, payroll, payments, finance, reminder settings, and recurring rules all come from the server — reload shows server data. When the backend cannot be reached, the app says so and shows the data stored in this browser with a warning, never silently.</p>
         <p class="form-error" id="apiCredsError" role="alert" hidden></p>
         <p class="form-ok" id="apiCredsOk" role="status" hidden></p>
         <div class="row">
@@ -449,7 +451,12 @@
 
     <div class="panel">
       <h3>Reminder sequences</h3>
-      <p class="muted">ChaseFlow chases an invoice on day 1, 3, 7, 14, and 30 after the due date. Email steps send through your connected Gmail; WhatsApp steps are shown honestly below — WhatsApp sending is not set up yet, so those steps stay off.</p>
+      <p class="muted">The ladder has 7 steps: 3 days before the due date, due today, and 1, 3, 7, 14, and 30 days overdue. Email steps send through your connected Gmail; WhatsApp steps need WhatsApp set up on the backend.</p>
+      <div id="reminderStepsBox"></div>
+      <div class="row">
+        <button class="btn btn-primary" id="saveReminderSettingsBtn" type="button" hidden>Save reminder settings</button>
+        <span class="muted" id="reminderSettingsStatus" role="status"></span>
+      </div>
       <div class="check-row">
         <input type="checkbox" id="approvalToggle" checked/>
         <label for="approvalToggle"><strong>Require approval before a reminder is sent.</strong><br/><span class="toggle-note">When on, every reminder draft must be approved before it can be sent. When off, you can send a draft directly from the draft panel.</span></label>
@@ -460,6 +467,12 @@
         <span class="muted" id="runLadderStatus" role="status"></span>
       </div>
       <p class="muted small">“Run reminder sequence now” asks the connected backend to run one reminder pass (POST /ladder/run). It needs a backend address, API key, and business ID — otherwise it tells you so and does nothing.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Recurring rules</h3>
+      <p class="muted">Rules that auto-generate the next invoice when their date arrives. Creating an invoice with Repeat set adds a rule here; deleting a rule keeps the invoices it already made.</p>
+      <div id="recurringList"></div>
     </div>
 
     <div class="panel">
@@ -480,7 +493,7 @@
       <h3>Email verification</h3>
       <p id="verifyStateText" role="status">Checking verification status…</p>
       <div id="verifyFormBox" hidden>
-        <p class="muted">Enter the 6-digit code sent to <strong id="verifyEmailText"></strong>. You can request up to 3 codes per hour.</p>
+        <p class="muted"><span id="verifyIntroText">No code has been sent yet.</span> <strong id="verifyEmailText"></strong>.</p>
         <form id="verifyForm" novalidate>
           <label>Verification code <input id="verifyCodeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required/></label>
           <p class="form-error" id="verifyError" role="alert" hidden></p>
@@ -559,7 +572,7 @@
       <h3>Reminder sequence</h3>
       <p class="muted small" id="ladderStatusText">—</p>
       <div id="ladderSteps"></div>
-      <p class="muted small">Email steps are drafted from the reminder panel and sent through your connected Gmail. WhatsApp steps are not set up yet — they stay off and are never presented as working.</p>
+      <p class="muted small">The ladder has 7 steps: 3 days before the due date, due today, and 1, 3, 7, 14, and 30 days overdue. In local mode the email steps are set per invoice here and drafted from the reminder panel. When a backend is connected, the steps and their status come from the server instead. WhatsApp steps are not set up yet — they stay off and are never presented as working.</p>
     </div>
   </div>
 </div>
@@ -575,7 +588,8 @@
     <form id="paymentForm" novalidate>
       <label>Amount (USD) <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 500"/></label>
       <label>Date <input name="date" type="date" required/></label>
-      <label>Note <span class="hint">(optional)</span> <input name="note" placeholder="e.g. Bank transfer"/></label>
+      <label id="paymentNoteLabel">Note <span class="hint">(optional)</span> <input name="note" placeholder="e.g. Bank transfer"/></label>
+      <p class="muted small" id="paymentNoteHint" hidden>Payment notes are not stored by the backend yet — the amount and date are recorded on the server, the note is not.</p>
       <p class="form-error" id="paymentError" role="alert" hidden></p>
       <div class="row">
         <button class="btn btn-primary" type="submit">Record payment</button>

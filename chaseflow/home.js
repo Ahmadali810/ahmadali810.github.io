@@ -168,9 +168,21 @@
      send path exists the panel says so honestly and the account is
      NOT marked verified. Resend is limited to 3 per hour. */
   var pendingVerifyEmail = null;
+  /* The intro line must never claim a code was sent before one was:
+     it is rebuilt with the send outcome each time. */
+  function setVerifyIntro(before, after) {
+    var p = $('verifyIntro');
+    p.textContent = '';
+    p.appendChild(document.createTextNode(before + ' '));
+    var strong = document.createElement('strong');
+    strong.id = 'verifyEmailText';
+    strong.textContent = pendingVerifyEmail || '';
+    p.appendChild(strong);
+    p.appendChild(document.createTextNode(after));
+  }
   function openVerifyPanel(email) {
     pendingVerifyEmail = email;
-    $('verifyEmailText').textContent = email;
+    setVerifyIntro('No code has been sent yet. Trying to send a 6-digit code to', '. Enter it below to verify your account.');
     $('verifyCodeInput').value = '';
     showError($('verifyError'), null); showOk($('verifyOk'), null);
     show($('verifyPanel'), true);
@@ -182,9 +194,11 @@
     showError($('verifyError'), null);
     C.verificationSend(email).then(function (r) {
       if (r.available && r.sent) {
+        setVerifyIntro('A 6-digit code was sent to', '. Enter it below to verify your account.');
         $('verifyStatus').textContent = 'Code sent' + (r.channel ? ' via ' + r.channel : '') + '. You can request up to 3 codes per hour.';
         showOk($('verifyOk'), 'A 6-digit code was sent to ' + email + '.');
       } else {
+        setVerifyIntro('No code was sent. The backend could not send a code to', ' yet — you can verify later from Settings in the app.');
         $('verifyStatus').textContent = 'You can request up to 3 codes per hour.';
         showError($('verifyError'), r.detail || 'The verification code could not be sent yet. Your account is not verified — you can verify later from Settings in the app.');
       }

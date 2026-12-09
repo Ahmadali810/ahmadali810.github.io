@@ -17,7 +17,10 @@
   var DATA_KEY = 'chaseflow_data_v1_' + encodeURIComponent(account.email);
   var VERIFY_CODE_KEY = 'chaseflow_verify_code_v1';
   var DAY = 86400000;
-  var LADDER_DAYS = [1, 3, 7, 14, 30];
+  /* Canonical 7-step ladder (common.js): before_due (3 days before
+     due), due_today, overdue_1/3/7/14/30. Step keys are what the
+     engine accepts; offsets are days relative to the due date. */
+  var LADDER_STEPS = C.LADDER_STEPS;
 
   function $(id) { return document.getElementById(id); }
   function field(f, n) { return f.elements.namedItem(n); }
@@ -77,9 +80,29 @@
   function isPaid(inv) { return balance(inv) <= 0; }
   function isPartial(inv) { return (inv.paidAmount || 0) > 0 && !isPaid(inv); }
   function defaultLadder() {
-    return { enabled: true,
-      email: { 1: true, 3: true, 7: true, 14: true, 30: true },
-      whatsapp: { 1: false, 3: false, 7: false, 14: false, 30: false } };
+    var email = {}, whatsapp = {};
+    LADDER_STEPS.forEach(function (s) { email[s.key] = true; whatsapp[s.key] = false; });
+    return { enabled: true, email: email, whatsapp: whatsapp };
+  }
+  /* Migrate a stored per-invoice ladder to step keys. Legacy rows
+     used day numbers (1, 3, 7, 14, 30) as keys; those map to
+     overdue_N. before_due / due_today default to on. */
+  function normalizeLadder(lad) {
+    if (!lad || typeof lad !== 'object') return null;
+    var out = { enabled: lad.enabled !== false, email: {}, whatsapp: {} };
+    LADDER_STEPS.forEach(function (s) {
+      var e = lad.email ? lad.email[s.key] : undefined;
+      var w = lad.whatsapp ? lad.whatsapp[s.key] : undefined;
+      if (e === undefined && lad.email) {
+        var legacy = s.key === 'overdue_1' ? lad.email[1] : s.key === 'overdue_3' ? lad.email[3]
+          : s.key === 'overdue_7' ? lad.email[7] : s.key === 'overdue_14' ? lad.email[14]
+          : s.key === 'overdue_30' ? lad.email[30] : undefined;
+        e = legacy;
+      }
+      out.email[s.key] = e === undefined ? true : !!e;
+      out.whatsapp[s.key] = w === undefined ? false : !!w;
+    });
+    return out;
   }
   function normalizeInvoice(inv) {
     inv.clientEmail = inv.clientEmail || '';
@@ -92,7 +115,10 @@
     inv.recurring = inv.recurring || null;
     inv.recurringNext = inv.recurringNext || null;
     inv.ladder = inv.ladder || null;
-    if (inv.ladder && (!inv.ladder.email || !inv.ladder.whatsapp)) inv.ladder = null;
+    if (inv.ladder) {
+      inv.ladder = normalizeLadder(inv.ladder);
+      if (!inv.ladder) inv.ladder = null;
+    }
     inv.items = inv.items || null;
     inv.discountType = inv.discountType || 'amount';
     inv.discountValue = inv.discountValue || 0;
@@ -188,6 +214,220 @@
      Amounts from the server are integer minor units (cents); local
      amounts are whole dollars. Never shown unless actually returned. */
   var serverFinance = null;
+  /* ---------- Server mode (backend wiring) ----------
+     When a backend base URL + API key + business ID are all set in
+     Settings AND the backend answers, data comes from the engine:
+     invoices, customers, expenses, payroll, payments, finance
+     (summary/profit/forecast/report/dashboard), reminder settings,
+     sequences, recurring rules, verification. localStorage stays as
+     the offline cache only: it is shown only when no backend is
+     configured, or — with an explicit warning banner — when a
+     configured backend cannot be reached. Server amounts are integer
+     minor units (cents); local amounts are whole dollars. */
+  var serverMode = false;
+  var serverError = null; /* string when a configured backend failed */
+  var serverCustomers = []; /* [{id, name, email}] from GET /customers */
+  var serverCurrency = 'USD';
+  var serverBusinessName = '';
+  var serverForecast7 = null, serverForecast30 = null;
+  var serverDashboard = null;
+  var serverReportData = null; /* GET /finance/report for the shown month */
+  var serverReminderSettings = null;
+  var serverRecurring = [];
+  var serverDataLoadedAt = null;
+
+  function centsToDollars(c) { return round2((c || 0) / 100); }
+  function dollarsToCents(d) { return Math.round((+d || 0) * 100); }
+  function customerById(id) {
+    for (var i = 0; i < serverCustomers.length; i++) {
+      if (serverCustomers[i].id === id) return serverCustomers[i];
+    }
+    return null;
+  }
+  function customerIdByName(name) {
+    var lower = String(name || '').trim().toLowerCase();
+    for (var i = 0; i < serverCustomers.length; i++) {
+      if (String(serverCustomers[i].name || '').trim().toLowerCase() === lower) return serverCustomers[i].id;
+    }
+    return null;
+  }
+  function serverInvoiceToLocal(row, paymentsByInvoice) {
+    var cust = customerById(row.customer_id);
+    var pays = (paymentsByInvoice[row.id] || []).map(function (p) {
+      return { amount: centsToDollars(p.amount), date: String(p.paid_at || '').slice(0, 10), note: p.notes || p.method || '' };
+    });
+    var paid = centsToDollars(row.amount_paid);
+    var status = row.status === 'paid' ? 'paid' : 'unpaid';
+    return normalizeInvoice({
+      id: row.invoice_number, serverId: row.id, customerId: row.customer_id,
+      client: cust ? cust.name : 'Unknown customer',
+      clientEmail: cust ? (cust.email || '') : '', customerAddress: '',
+      amount: centsToDollars(row.amount), due: row.due_date, issueDate: row.issue_date,
+      status: status, reminder: status === 'paid' ? 'stopped' : 'not sent', reminderLog: [],
+      paidDate: row.paid_at ? String(row.paid_at).slice(0, 10) : null,
+      paidAmount: paid, payments: pays,
+      recurring: null, recurringNext: null, ladder: defaultLadder(),
+      items: null, discountType: 'amount', discountValue: 0,
+      taxRate: 0, notes: '', paymentLink: row.payment_link || ''
+    });
+  }
+  function serverExpenseToLocal(row) {
+    return { id: row.id, serverId: row.id, label: row.payee || row.category || 'Expense',
+      category: row.category || 'other', date: row.expense_date, amount: centsToDollars(row.amount),
+      notes: row.notes || '' };
+  }
+  function serverPayrollToLocal(row) {
+    return { id: row.id, serverId: row.id, name: row.employee_name, role: row.role || '',
+      pay: centsToDollars(row.amount), payMonth: row.pay_month || monthKey(today),
+      payDate: row.pay_date || null, status: row.status || 'pending' };
+  }
+  function showBackendError(msg) {
+    serverError = msg || null;
+    var banner = $('backendErrorBanner');
+    if (!banner) return;
+    if (serverError) {
+      banner.hidden = false;
+      banner.textContent = 'Backend configured but unreachable — ' + serverError +
+        ' Showing data stored in this browser, which may be out of date. Nothing was synced.';
+    } else {
+      banner.hidden = true;
+      banner.textContent = '';
+    }
+  }
+  /* Load every server collection and replace the local view with it.
+     Resolves true on success. On ANY failure resolves false, sets
+     serverError, and leaves the local (possibly stale) data on screen
+     behind the warning banner — never silently. */
+  function loadServerData() {
+    if (!C.backendReady()) { serverMode = false; return Promise.resolve(false); }
+    return Promise.all([
+      C.apiGetBusiness(), C.apiListCustomers(), C.apiListInvoices(),
+      C.apiListExpenses(), C.apiListPayroll(), C.apiListPayments(),
+      C.fetchFinanceSummary(), C.fetchFinanceProfit(),
+      C.apiFetchForecast(7), C.apiFetchForecast(30), C.apiFetchDashboard(),
+      C.apiGetReminderSettings(), C.apiListRecurring()
+    ]).then(function (results) {
+      var biz = results[0], custRes = results[1], invRes = results[2],
+        expRes = results[3], payRes = results[4], paymRes = results[5],
+        summary = results[6], profit = results[7],
+        fc7 = results[8], fc30 = results[9], dash = results[10],
+        remRes = results[11], recRes = results[12];
+      var failed = [];
+      if (!biz.ok) failed.push('business (' + (biz.status === 401 ? 'API key rejected' : 'HTTP ' + biz.status) + ')');
+      if (!custRes.ok) failed.push('customers (HTTP ' + custRes.status + ')');
+      if (!invRes.ok) failed.push('invoices (HTTP ' + invRes.status + ')');
+      if (!expRes.ok) failed.push('expenses (HTTP ' + expRes.status + ')');
+      if (!payRes.ok) failed.push('payroll (HTTP ' + payRes.status + ')');
+      if (!paymRes.ok) failed.push('payments (HTTP ' + paymRes.status + ')');
+      if (failed.length) {
+        serverMode = false;
+        showBackendError('The backend did not return ' + failed.join(', ') + (biz.status === 401 ? ' — check the API key in Settings.' : '.'));
+        return false;
+      }
+      serverCustomers = custRes.rows || [];
+      var paymentsByInvoice = {};
+      (paymRes.rows || []).forEach(function (p) {
+        (paymentsByInvoice[p.invoice_id] = paymentsByInvoice[p.invoice_id] || []).push(p);
+      });
+      var invoices = (invRes.rows || [])
+        .filter(function (r) { return r.status !== 'void'; })
+        .map(function (r) { return serverInvoiceToLocal(r, paymentsByInvoice); });
+      state.invoices = invoices;
+      /* Next invoice number: one past the highest trailing number on
+         the server's invoice numbers (INV-1006 -> 1007). */
+      var maxNum = 1006;
+      invoices.forEach(function (inv) {
+        var m = /(\d+)\s*$/.exec(inv.id || '');
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      state.nextInvoice = maxNum + 1;
+      state.expenses = (expRes.rows || []).map(serverExpenseToLocal);
+      state.payroll = (payRes.rows || []).map(serverPayrollToLocal);
+      state.settings = state.settings || { approvalRequired: true };
+      if (biz.data) {
+        serverCurrency = biz.data.home_currency || 'USD';
+        serverBusinessName = biz.data.name || '';
+      }
+      if (summary && typeof summary === 'object') {
+        serverFinance = serverFinance || {};
+        serverFinance.summary = summary;
+      }
+      if (profit && profit.this_month && profit.last_month && profit.trend) {
+        serverFinance = serverFinance || {};
+        serverFinance.profit = profit;
+      }
+      serverForecast7 = fc7; serverForecast30 = fc30; serverDashboard = dash;
+      if (remRes.ok && remRes.data) {
+        serverReminderSettings = remRes.data;
+        state.settings.approvalRequired = remRes.data.approval_required !== false;
+        $('approvalToggle').checked = approvalRequired();
+      }
+      serverRecurring = recRes.ok ? (recRes.rows || []) : [];
+      /* Server-side recurring generation for due rules, best effort —
+         then re-read the invoice list so generated invoices appear. */
+      function finishLoad() {
+        serverMode = true;
+        serverDataLoadedAt = new Date().toISOString();
+        showBackendError(null);
+        save();
+        return true;
+      }
+      return C.apiRunRecurring().then(function (run) {
+        var generated = run && run.data && run.data.count;
+        if (!generated) return finishLoad();
+        return Promise.all([C.apiListInvoices(), C.apiListPayments()]).then(function (pair) {
+          if (pair[0].ok && pair[0].rows) {
+            var pb = {};
+            (pair[1].rows || []).forEach(function (p) {
+              (pb[p.invoice_id] = pb[p.invoice_id] || []).push(p);
+            });
+            state.invoices = pair[0].rows
+              .filter(function (r) { return r.status !== 'void'; })
+              .map(function (r) { return serverInvoiceToLocal(r, pb); });
+          }
+          return finishLoad();
+        }).catch(function () { return finishLoad(); });
+      }).catch(function () { return finishLoad(); });
+    }).catch(function () {
+      serverMode = false;
+      showBackendError('Could not reach the backend.');
+      return false;
+    });
+  }
+  function reloadServerData() {
+    return loadServerData().then(function (ok) {
+      if (ok) {
+        renderReminderSettingsPanel();
+        renderRecurringPanel();
+        refreshServerReport();
+        renderAll();
+      } else {
+        renderAll();
+      }
+      return ok;
+    });
+  }
+  /* Find a server customer by name (case-insensitive) or create one.
+     Resolves { ok, id } or { ok:false, error }. Keeps the email on
+     file up to date when a new one is given. */
+  function ensureServerCustomer(name, email) {
+    var existing = customerIdByName(name);
+    if (existing) {
+      var cust = customerById(existing);
+      if (email && cust && (cust.email || '') !== email) {
+        return C.apiUpdateCustomer(existing, { email: email }).then(function (r) {
+          if (r.ok && r.data) cust.email = r.data.email || email;
+          return { ok: true, id: existing };
+        });
+      }
+      return Promise.resolve({ ok: true, id: existing });
+    }
+    return C.apiCreateCustomer({ name: name, email: email || undefined }).then(function (r) {
+      if (!r.ok || !r.data || !r.data.id) return { ok: false, error: r.error || ('HTTP ' + r.status) };
+      serverCustomers.push(r.data);
+      return { ok: true, id: r.data.id };
+    });
+  }
   /* Ledger filter state (advanced search/filter). */
   var ledgerFilter = { search: '', status: 'all', bucket: 'all', from: '', to: '' };
 
@@ -199,6 +439,9 @@
      The schedule lives on the original invoice; generated copies do
      not repeat. Capped so a long-untouched account cannot loop. */
   function processRecurring() {
+    /* In server mode the backend owns recurring generation
+       (POST /recurring/run on load) — never generate locally. */
+    if (C.backendReady()) return 0;
     var created = 0;
     state.invoices.slice().forEach(function (src) {
       if (!src.recurring || !src.recurringNext) return;
@@ -284,10 +527,37 @@
       pill.classList.toggle('ok', s.connected);
       pill.classList.toggle('bad', !s.connected);
       var modePill = $('modePill');
-      if (s.connected) {
+      if (s.connected && C.backendReady()) {
+        modePill.textContent = 'Backend: connected — loading server data…';
+        modePill.className = 'pill mode-connected';
+        $('modeLine').textContent = 'Backend: connected — loading invoices, customers, expenses, payroll, and finance from the server.';
+        loadServerData().then(function (ok) {
+          if (ok) {
+            modePill.textContent = 'Backend connected';
+            modePill.className = 'pill mode-connected';
+            $('modeLine').textContent = 'Backend connected — invoices, customers, expenses, payroll, payments, finance, and reminders come from the server' + (serverBusinessName ? ' (' + serverBusinessName + ')' : '') + '. Reload shows server data.';
+            renderReminderSettingsPanel();
+            renderRecurringPanel();
+            renderAll();
+          } else {
+            modePill.textContent = 'Backend: unreachable';
+            modePill.className = 'pill mode-error';
+            $('modeLine').textContent = 'Backend configured but unreachable — showing data stored in this browser, which may be out of date.';
+            renderAll();
+          }
+        });
+      } else if (s.connected) {
         modePill.textContent = 'Backend: connected';
         modePill.className = 'pill mode-connected';
-        $('modeLine').textContent = 'Backend: connected — finance and AI drafts use the server; invoices, expenses, and payroll stay in this browser (no sync endpoints yet).';
+        $('modeLine').textContent = 'Backend: connected — finance and AI drafts use the server. Add an API key and business ID in Settings to sync invoices, expenses, payroll, and customers too.';
+      } else if (C.backendReady()) {
+        /* Configured (base + key + business ID) but the health check
+           failed: honest error state, local data shown with warning. */
+        serverMode = false;
+        modePill.textContent = 'Backend: unreachable';
+        modePill.className = 'pill mode-error';
+        $('modeLine').textContent = 'Backend configured but unreachable — showing data stored in this browser, which may be out of date.';
+        showBackendError(s.error || 'The backend did not answer.');
       } else {
         modePill.textContent = 'Local mode';
         modePill.className = 'pill mode-local';
@@ -305,8 +575,8 @@
           : s.aiStatus === 'off' ? ' — no key is configured on the backend. Reminders use the labelled template.'
           : ' — drafts are written by the backend AI engine.')
         : aiStatusText() + ' — connect a backend in Settings to enable AI drafting.';
-      if (s.connected) loadServerFinance();
-      else { serverFinance = null; renderFinance(); renderProfit(); renderReport(); }
+      if (s.connected && !C.backendReady()) loadServerFinance();
+      else if (!s.connected) { serverFinance = null; renderFinance(); renderProfit(); renderReport(); }
       return s;
     });
   }
@@ -353,9 +623,19 @@
       var d = daysOverdue(i);
       return d <= 0 && d >= -7;
     }).length;
+    /* Server dashboard figures (GET /finance/dashboard) replace the
+       local computation when a backend is connected — same meaning,
+       server's numbers. */
+    var dashSrc = '';
+    if (serverMode && serverDashboard) {
+      overdueTotal = centsToDollars(serverDashboard.overdue_total_minor);
+      expected = centsToDollars(serverDashboard.expected_this_week_minor);
+      openTotal = open.reduce(function (s, i) { return s + balance(i); }, 0);
+      dashSrc = 'From backend server';
+    }
 
     $('kpiOverdue').textContent = money(overdueTotal);
-    $('overdueSub').textContent = 'across ' + overdue.length + (overdue.length === 1 ? ' invoice' : ' invoices') + ' · ' + money(openTotal) + ' open in total';
+    $('overdueSub').textContent = 'across ' + overdue.length + (overdue.length === 1 ? ' invoice' : ' invoices') + ' · ' + money(openTotal) + ' open in total' + (dashSrc ? ' · ' + dashSrc : '');
 
     var buckets = { 'current': { total: 0, count: 0 }, '1-7': { total: 0, count: 0 }, '8-14': { total: 0, count: 0 }, '15-30': { total: 0, count: 0 }, '30+': { total: 0, count: 0 } };
     open.forEach(function (i) { var b = buckets[bucketOf(i)]; b.total += balance(i); b.count += 1; });
@@ -369,10 +649,12 @@
     }).join('');
 
     $('kpiExpected').textContent = money(expected);
-    $('kpiExpectedSub').textContent = expectedCount + (expectedCount === 1 ? ' invoice' : ' invoices') + ' due in the next 7 days';
-    $('kpiCollected').textContent = money(collectedThisMonth());
-    $('kpiCollectedSub').textContent = 'Payments received in ' + monthLabel(today);
-    $('kpiInvoiced').textContent = String(open.length);
+    $('kpiExpectedSub').textContent = expectedCount + (expectedCount === 1 ? ' invoice' : ' invoices') + ' due in the next 7 days' + (dashSrc ? ' · ' + dashSrc : '');
+    var collected = collectedThisMonth();
+    if (serverMode && serverDashboard) collected = centsToDollars(serverDashboard.collected_this_month_minor);
+    $('kpiCollected').textContent = money(collected);
+    $('kpiCollectedSub').textContent = 'Payments received in ' + monthLabel(today) + (dashSrc ? ' · ' + dashSrc : '');
+    $('kpiInvoiced').textContent = String(serverMode && serverDashboard ? serverDashboard.open_invoice_count : open.length);
     $('kpiInvoicedSub').textContent = money(openTotal) + ' still to collect';
 
     renderForecast(open, overdueTotal);
@@ -381,8 +663,19 @@
     renderDraft();
   }
 
-  /* ---------- Cash forecast (7 / 30 days, from open balances) ---------- */
+  /* ---------- Cash forecast (7 / 30 days, from open balances) ----------
+     Server mode: GET /finance/forecast for 7 and 30 days — the
+     server's expected collections (overdue included in the overdue
+     card). Local mode: computed from open balances here. */
   function renderForecast(open, overdueTotal) {
+    if (serverMode && serverForecast7 && serverForecast30) {
+      $('forecast7').textContent = money(centsToDollars(serverForecast7.due_within_minor));
+      $('forecast7Sub').textContent = serverForecast7.invoice_count + (serverForecast7.invoice_count === 1 ? ' invoice' : ' invoices') + ' due in the next 7 days, not counting what is already overdue · From backend server';
+      $('forecast30').textContent = money(centsToDollars(serverForecast30.due_within_minor));
+      $('forecast30Sub').textContent = serverForecast30.invoice_count + (serverForecast30.invoice_count === 1 ? ' invoice' : ' invoices') + ' due in the next 30 days, not counting what is already overdue · From backend server';
+      $('forecastOverdue').textContent = money(centsToDollars(serverForecast7.overdue_minor));
+      return;
+    }
     function dueWithin(days) {
       return open.filter(function (i) {
         var d = daysOverdue(i);
@@ -426,16 +719,33 @@
     var cls = d <= 7 ? 'overdue-1' : d <= 14 ? 'overdue-8' : d <= 30 ? 'overdue-15' : 'overdue-30';
     return '<span class="tag ' + cls + '">' + d + (d === 1 ? ' day overdue' : ' days overdue') + '</span>';
   }
+  /* A step is due when days-overdue has reached its offset
+     (before_due: 3 days before the due date, i.e. daysOverdue >= -3). */
+  function stepIsDue(stepKey, d) { return d >= C.ladderOffset(stepKey); }
+  function sentSteps(inv, channel) {
+    return LADDER_STEPS.filter(function (s) {
+      return (inv.reminderLog || []).some(function (r) {
+        return C.ladderStepKey(r.step) === s.key && r.channel === channel && r.status === 'sent';
+      });
+    }).map(function (s) { return s.key; });
+  }
   function ladderStatusShort(inv) {
+    /* Server mode: per-invoice sequence status comes from the backend
+       (shown in the invoice view) — the local default ladder must not
+       paint sequence tags on server invoices. */
+    if (serverMode) return '';
     if (!inv.ladder || !inv.ladder.enabled || isPaid(inv)) return '';
     var d = daysOverdue(inv);
-    var dueSteps = LADDER_DAYS.filter(function (day) { return d >= day && inv.ladder.email[day]; });
-    if (!dueSteps.length) return '<span class="tag ladder">Sequence on — next step day ' + (LADDER_DAYS.filter(function (day) { return d < day && inv.ladder.email[day]; })[0] || '—') + '</span>';
-    var sent = dueSteps.filter(function (day) {
-      return (inv.reminderLog || []).some(function (r) { return r.step === day && r.channel === 'email' && r.status === 'sent'; });
-    });
-    if (sent.length === dueSteps.length) return '<span class="tag ladder">Sequence: day ' + dueSteps[dueSteps.length - 1] + ' sent</span>';
-    return '<span class="tag ladder">Sequence: day ' + dueSteps.filter(function (day) { return sent.indexOf(day) === -1; })[0] + ' due</span>';
+    var dueSteps = LADDER_STEPS.filter(function (s) { return stepIsDue(s.key, d) && inv.ladder.email[s.key]; });
+    if (!dueSteps.length) {
+      var next = LADDER_STEPS.filter(function (s) { return !stepIsDue(s.key, d) && inv.ladder.email[s.key]; })[0];
+      return '<span class="tag ladder">Sequence on — next step ' + (next ? C.ladderLabel(next.key) : '—') + '</span>';
+    }
+    var sent = sentSteps(inv, 'email');
+    var done = dueSteps.filter(function (s) { return sent.indexOf(s.key) !== -1; });
+    if (done.length === dueSteps.length) return '<span class="tag ladder">Sequence: ' + C.ladderLabel(dueSteps[dueSteps.length - 1].key) + ' sent</span>';
+    var nextDue = dueSteps.filter(function (s) { return sent.indexOf(s.key) === -1; })[0];
+    return '<span class="tag ladder">Sequence: ' + C.ladderLabel(nextDue.key) + ' due</span>';
   }
   function renderLedger() {
     var list = state.invoices.filter(ledgerMatches);
@@ -481,15 +791,36 @@
     var owed = invs.reduce(function (s, i) { return s + balance(i); }, 0);
     var total = invs.reduce(function (s, i) { return s + i.amount; }, 0);
     var paidInvs = invs.filter(function (i) { return isPaid(i); });
+    var partialInvs = invs.filter(function (i) { return isPartial(i); });
     var onTime = paidInvs.filter(function (i) { return i.paidDate && i.paidDate <= i.due; }).length;
     var late = paidInvs.length - onTime;
     var lastReminder = null;
+    var payments = [];
     invs.forEach(function (i) {
+      (i.payments || []).forEach(function (p) {
+        payments.push({ invoiceId: i.id, amount: p.amount, date: p.date, note: p.note || '' });
+      });
       (i.reminderLog || []).forEach(function (r) {
         if (r.status === 'sent' && (!lastReminder || r.at > lastReminder)) lastReminder = r.at;
       });
     });
-    return { invs: invs, owed: owed, total: total, paidCount: paidInvs.length, onTime: onTime, late: late, lastReminder: lastReminder };
+    payments.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    var totalPaid = payments.reduce(function (s, p) { return s + p.amount; }, 0);
+    return { invs: invs, owed: owed, total: total, paidCount: paidInvs.length,
+      partialCount: partialInvs.length, payments: payments, totalPaid: totalPaid,
+      onTime: onTime, late: late, lastReminder: lastReminder };
+  }
+  /* Reliability line: fully-paid invoices decide on-time vs late,
+     but ANY recorded payment — including a partial — counts as
+     payment activity. A customer with only partial payments must
+     never read "No payments yet". */
+  function reliabilityText(st) {
+    if (st.payments.length === 0) return 'No payments yet';
+    if (st.paidCount === 0) {
+      return 'Partial payment received — ' + moneyExact(st.totalPaid) + ' paid so far across ' + st.partialCount + (st.partialCount === 1 ? ' invoice' : ' invoices') + ', none paid in full yet';
+    }
+    if (st.late === 0) return 'Pays on time (' + st.onTime + '/' + st.paidCount + ')';
+    return st.onTime + ' on time · ' + st.late + ' late';
   }
   function renderCustomers() {
     var map = {};
@@ -500,9 +831,7 @@
     show($('customerEmpty'), names.length === 0);
     $('customerList').innerHTML = names.map(function (n) {
       var st = customerStats(n);
-      var reliability = st.paidCount === 0 ? 'No payments yet'
-        : st.late === 0 ? 'Pays on time (' + st.onTime + '/' + st.paidCount + ')'
-        : st.onTime + ' on time · ' + st.late + ' late';
+      var reliability = reliabilityText(st);
       var meta = st.invs.length + (st.invs.length === 1 ? ' invoice' : ' invoices') + ' · ' + moneyExact(st.total) + ' invoiced · ' + reliability;
       if (st.lastReminder) meta += ' · last reminder ' + new Date(st.lastReminder).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       return '<div class="ledger-row"><div class="ledger-row-top"><span class="ledger-customer">' + esc(n) + '</span>' +
@@ -699,6 +1028,45 @@
     if (!calc.items.length) return showError($('genError'), 'Add at least one line item.');
     if (!(calc.total > 0)) return showError($('genError'), 'The invoice total must be more than 0.');
     showError($('genError'), null);
+    if (serverMode) {
+      /* Server create: find or create the customer, then POST the
+         invoice (and a recurring rule when Repeat is set). The
+         backend owns the invoice id; reload shows the server row. */
+      var btn = f.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Creating…';
+      ensureServerCustomer(client, email).then(function (custRes) {
+        if (!custRes.ok) throw new Error(custRes.error || 'Could not find or create the customer on the backend.');
+        var number = 'INV-' + state.nextInvoice;
+        return C.apiCreateInvoice({
+          business_id: C.getBusinessId(), customer_id: custRes.id,
+          invoice_number: number, amount: dollarsToCents(calc.total),
+          currency: serverCurrency, issue_date: issue, due_date: due,
+          status: 'open', payment_link: paymentLink || null
+        }).then(function (created) {
+          if (!created.ok) {
+            if (created.status === 409) throw new Error('An invoice with number ' + number + ' already exists on the backend. Reload and try again.');
+            throw new Error(created.error || 'The backend refused the invoice.');
+          }
+          if (!recurring) return created.data;
+          var gapDays = Math.max(0, Math.round((new Date(due + 'T00:00:00') - new Date(issue + 'T00:00:00')) / DAY));
+          return C.apiCreateRecurring({
+            business_id: C.getBusinessId(), customer_id: custRes.id,
+            amount: dollarsToCents(calc.total), currency: serverCurrency,
+            frequency: recurring, next_run_date: iso(addFreq(new Date(issue + 'T00:00:00'), recurring)),
+            due_days: gapDays, description: 'Invoice ' + number
+          }).then(function () { return created.data; });
+        });
+      }).then(function (row) {
+        btn.disabled = false; btn.textContent = 'Create invoice';
+        f.reset();
+        resetGenForm();
+        return reloadServerData().then(function () { openInvoiceModal(row.invoice_number); });
+      }).catch(function (err) {
+        btn.disabled = false; btn.textContent = 'Create invoice';
+        showError($('genError'), 'Could not create the invoice on the backend: ' + (err && err.message ? err.message : 'unknown error'));
+      });
+      return;
+    }
     var id = 'INV-' + state.nextInvoice++;
     var inv = {
       id: id, client: client, clientEmail: email, customerAddress: address,
@@ -799,27 +1167,82 @@
   function ladderStatusText(inv) {
     if (isPaid(inv)) return 'Sequence stopped — invoice paid in full.';
     var lad = inv.ladder || defaultLadder();
-    if (!lad.enabled) return 'Reminder sequence is off for this invoice. Turn it on below to chase it on day 1, 3, 7, 14, and 30 after the due date.';
+    if (!lad.enabled) return 'Reminder sequence is off for this invoice. Turn it on below to chase it 3 days before the due date, on the due date, and 1, 3, 7, 14, and 30 days after.';
     var d = daysOverdue(inv);
-    if (d < 1) return 'Sequence is on. The first step is due 1 day after the due date (' + fmtDate(inv.due) + ').';
-    var dueSteps = LADDER_DAYS.filter(function (day) { return d >= day && lad.email[day]; });
-    var sent = dueSteps.filter(function (day) {
-      return (inv.reminderLog || []).some(function (r) { return r.step === day && r.channel === 'email' && r.status === 'sent'; });
+    var dueSteps = LADDER_STEPS.filter(function (s) { return stepIsDue(s.key, d) && lad.email[s.key]; });
+    if (d < -3) return 'Sequence is on. The first step is 3 days before the due date (' + fmtDate(inv.due) + ').';
+    var sent = sentSteps(inv, 'email');
+    var next = LADDER_STEPS.filter(function (s) { return !stepIsDue(s.key, d) && lad.email[s.key]; })[0];
+    if (!dueSteps.length) return 'Sequence is on. No email step is due yet (' + (d < 0 ? Math.abs(d) + (d === -1 ? ' day before the due date' : ' days before the due date') : d + (d === 1 ? ' day' : ' days') + ' overdue') + ').';
+    var done = dueSteps.filter(function (s) { return sent.indexOf(s.key) !== -1; });
+    if (done.length === dueSteps.length) return 'All due email steps have been sent (latest: ' + C.ladderLabel(dueSteps[dueSteps.length - 1].key) + '). Next step: ' + (next ? C.ladderLabel(next.key) : '—') + '.';
+    var nextDue = dueSteps.filter(function (s) { return sent.indexOf(s.key) === -1; })[0];
+    return 'Step ' + C.ladderLabel(nextDue.key) + ' is due and has not been sent yet. Draft it from the ledger to send it.';
+  }
+  function renderServerLadderBox(inv) {
+    $('ladderStatusText').textContent = 'Loading sequence status from the backend…';
+    $('ladderSteps').innerHTML = '';
+    C.apiInvoiceSequences(inv.serverId).then(function (r) {
+      if (!r.ok || !r.rows) {
+        $('ladderStatusText').textContent = 'Could not load the sequence status from the backend: ' + (r.error || ('HTTP ' + r.status)) + '.';
+        return;
+      }
+      var rows = r.rows;
+      var byStep = {};
+      rows.forEach(function (row) {
+        (byStep[row.step] = byStep[row.step] || []).push(row);
+      });
+      if (isPaid(inv)) {
+        $('ladderStatusText').textContent = 'Sequence stopped — invoice paid in full.';
+      } else if (!rows.length) {
+        $('ladderStatusText').textContent = 'No sequence rows exist for this invoice yet on the backend. Press “Create sequence rows” and the backend will create them for the enabled steps.';
+      } else {
+        var sent = rows.filter(function (x) { return x.status === 'sent'; }).length;
+        $('ladderStatusText').textContent = rows.length + ' sequence rows on the backend (' + sent + ' sent). Steps follow the business reminder settings in Settings.';
+      }
+      var html = LADDER_STEPS.map(function (s) {
+        var stepRows = byStep[s.key] || [];
+        var desc;
+        if (!stepRows.length) {
+          desc = '<span class="toggle-note">No row yet — step not enabled, or rows not created.</span>';
+        } else {
+          desc = stepRows.map(function (row) {
+            var when = row.sent_at ? 'sent ' + new Date(row.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+              : 'scheduled ' + new Date(row.scheduled_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            return '<span class="toggle-note">' + esc(row.channel) + ': ' + esc(row.status) + ' (' + when + ')</span>';
+          }).join(' ');
+        }
+        return '<div class="check-row"><label><strong>' + C.ladderLabel(s.key) + '</strong></label>' + desc + '</div>';
+      }).join('');
+      html += '<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="ensureSeqBtn" type="button">Create sequence rows</button> <span class="muted small" id="ensureSeqStatus" role="status"></span></div>';
+      $('ladderSteps').innerHTML = html;
+      $('ensureSeqBtn').addEventListener('click', function () {
+        $('ensureSeqStatus').textContent = 'Creating…';
+        C.apiEnsureSequences(inv.serverId).then(function (r2) {
+          if (!r2.ok) { $('ensureSeqStatus').textContent = 'Could not create rows: ' + (r2.error || ('HTTP ' + r2.status)) + '.'; return; }
+          if (r2.rows && r2.rows.length) { renderServerLadderBox(inv); return; }
+          /* The call succeeded but no step is due yet for this
+             invoice, so the backend correctly created no rows —
+             say so instead of silently showing the same empty state. */
+          $('ensureSeqStatus').textContent = 'Checked just now — no step is due yet for this invoice, so no rows were created. The first step is 3 days before the due date (' + fmtDate(inv.due) + ').';
+        });
+      });
     });
-    if (!dueSteps.length) return 'Sequence is on. No email step is due yet (' + d + (d === 1 ? ' day' : ' days') + ' overdue).';
-    if (sent.length === dueSteps.length) return 'All due email steps have been sent (latest: day ' + dueSteps[dueSteps.length - 1] + '). Next step: day ' + (LADDER_DAYS.filter(function (day) { return d < day && lad.email[day]; })[0] || '—') + '.';
-    return 'Step day ' + dueSteps.filter(function (day) { return sent.indexOf(day) === -1; })[0] + ' is due and has not been sent yet. Draft it from the ledger to send it.';
   }
   function renderLadderBox(inv) {
+    /* Server mode: sequence status comes from the backend
+       (GET /invoices/{id}/sequences) — the local per-invoice toggles
+       do not apply to server invoices. */
+    if (serverMode && inv.serverId) { renderServerLadderBox(inv); return; }
     $('ladderStatusText').textContent = ladderStatusText(inv);
     var lad = inv.ladder || defaultLadder();
     if (!inv.ladder) { inv.ladder = lad; }
     var html = '<div class="check-row"><input type="checkbox" id="ladderEnabled" ' + (lad.enabled ? 'checked' : '') + '/>' +
       '<label for="ladderEnabled"><strong>Reminder sequence on for this invoice</strong></label></div>';
-    html += '<div style="margin-top:10px">' + LADDER_DAYS.map(function (day) {
-      var emailOn = !!lad.email[day];
-      return '<div class="check-row"><input type="checkbox" data-ladder-email="' + day + '" ' + (emailOn ? 'checked' : '') + ' ' + (lad.enabled ? '' : 'disabled') + '/>' +
-        '<label><strong>Day ' + day + ' — email</strong> <span class="toggle-note">' + (emailOn ? 'On: a reminder is drafted on day ' + day + ' after the due date.' : 'Off: no reminder on day ' + day + '.') + '</span></label>' +
+    html += '<div style="margin-top:10px">' + LADDER_STEPS.map(function (s) {
+      var emailOn = !!lad.email[s.key];
+      return '<div class="check-row"><input type="checkbox" data-ladder-email="' + s.key + '" ' + (emailOn ? 'checked' : '') + ' ' + (lad.enabled ? '' : 'disabled') + '/>' +
+        '<label><strong>' + C.ladderLabel(s.key) + ' — email</strong> <span class="toggle-note">' + (emailOn ? 'On: a reminder is drafted ' + C.ladderLabel(s.key).toLowerCase() + '.' : 'Off: no reminder ' + C.ladderLabel(s.key).toLowerCase() + '.') + '</span></label>' +
         '<span class="toggle-note" style="margin-left:auto">WhatsApp: not set up yet</span></div>';
     }).join('') + '</div>';
     $('ladderSteps').innerHTML = html;
@@ -829,7 +1252,7 @@
     });
     Array.prototype.forEach.call($('ladderSteps').querySelectorAll('[data-ladder-email]'), function (cb) {
       cb.addEventListener('change', function () {
-        inv.ladder.email[parseInt(cb.getAttribute('data-ladder-email'), 10)] = cb.checked;
+        inv.ladder.email[cb.getAttribute('data-ladder-email')] = cb.checked;
         save(); renderLadderBox(inv); renderLedger();
       });
     });
@@ -894,6 +1317,7 @@
     if (!inv || isPaid(inv)) return;
     currentPaymentInvoiceId = invoiceId;
     $('paymentInvoiceText').textContent = 'Invoice ' + inv.id + ' — ' + inv.client + ' · balance owed ' + moneyExact(balance(inv)) + ' of ' + moneyExact(inv.amount) + '.';
+    show($('paymentNoteHint'), serverMode);
     var f = $('paymentForm');
     field(f, 'amount').value = balance(inv);
     field(f, 'date').value = iso(today);
@@ -917,6 +1341,24 @@
     if (amount > balance(inv) + 0.009) return showError($('paymentError'), 'Amount is more than the balance owed (' + moneyExact(balance(inv)) + ').');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return showError($('paymentError'), 'Please pick a valid date.');
     showError($('paymentError'), null);
+    if (serverMode && inv.serverId) {
+      /* POST /invoices/{id}/mark-paid. The backend stores the payment
+         row; the note is not stored by the backend yet (see the note
+         under the field), and the payment date follows the server. */
+      var pbtn = e.target.querySelector('button[type="submit"]');
+      pbtn.disabled = true; pbtn.textContent = 'Recording…';
+      C.apiMarkPaid(inv.serverId, dollarsToCents(amount)).then(function (r) {
+        pbtn.disabled = false; pbtn.textContent = 'Record payment';
+        if (!r.ok) {
+          if (r.status === 409) return showError($('paymentError'), 'This invoice is already paid in full on the backend.');
+          if (r.status === 422) return showError($('paymentError'), 'The backend refused the amount: ' + (r.error || 'more than the balance owed') + '.');
+          return showError($('paymentError'), 'Could not record the payment on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+        }
+        closePaymentModal();
+        reloadServerData();
+      });
+      return;
+    }
     inv.payments = inv.payments || [];
     inv.payments.push({ amount: amount, date: date, note: note });
     inv.paidAmount = round2((inv.paidAmount || 0) + amount);
@@ -930,23 +1372,55 @@
 
   /* ---------- Customer view ---------- */
   function openCustomerModal(name) {
-    var st = customerStats(name);
+    if (serverMode) {
+      /* Server overview: GET /customers/{id}/overview — totals,
+         reliability, and payment history (partials included) from the
+         backend. Invoice rows still come from the loaded ledger. */
+      var cid = customerIdByName(name);
+      $('customerModalTitle').textContent = name;
+      $('customerModalBody').innerHTML = '<p class="muted">Loading customer overview from the backend…</p>';
+      show($('customerModal'), true);
+      if (!cid) { $('customerModalBody').innerHTML = '<p class="muted">Could not find that customer on the backend.</p>'; return; }
+      C.apiCustomerOverview(cid).then(function (r) {
+        if (!r.ok || !r.data) {
+          $('customerModalBody').innerHTML = '<p class="muted">Could not load the customer overview from the backend: ' + esc(r.error || ('HTTP ' + r.status)) + '.</p>';
+          return;
+        }
+        renderCustomerModalBody(name, overviewToStats(name, r.data));
+      });
+      return;
+    }
+    renderCustomerModalBody(name, customerStats(name));
+  }
+  /* Convert GET /customers/{id}/overview into the local stats shape
+     the modal renders (amounts are minor units on the wire). */
+  function overviewToStats(name, ov) {
+    var invs = state.invoices.filter(function (i) { return i.client === name; });
+    var payments = (ov.payments || []).map(function (p) {
+      var inv = null;
+      state.invoices.forEach(function (i) { if (i.serverId === p.invoice_id) inv = i; });
+      return { invoiceId: inv ? inv.id : '—', amount: centsToDollars(p.amount), date: String(p.paid_at || '').slice(0, 10), note: p.notes || p.method || '' };
+    });
+    var rel = ov.reliability || { paid_on_time: 0, paid_late: 0 };
+    return { invs: invs, owed: centsToDollars(ov.total_owed_minor), total: centsToDollars(ov.total_invoiced_minor),
+      paidCount: (rel.paid_on_time || 0) + (rel.paid_late || 0),
+      partialCount: invs.filter(function (i) { return isPartial(i); }).length,
+      payments: payments, totalPaid: payments.reduce(function (s, p) { return s + p.amount; }, 0),
+      onTime: rel.paid_on_time || 0, late: rel.paid_late || 0,
+      lastReminder: ov.last_reminder ? ov.last_reminder.sent_at : null };
+  }
+  function renderCustomerModalBody(name, st) {
     $('customerModalTitle').textContent = name;
     var rows = st.invs.map(function (inv) {
       var status = isPaid(inv) ? 'Paid ' + fmtDate(inv.paidDate) : isPartial(inv) ? 'Partially paid — ' + moneyExact(balance(inv)) + ' owed' : 'Unpaid — ' + moneyExact(balance(inv)) + ' owed';
       return '<tr><td>' + esc(inv.id) + '</td><td>' + fmtDate(inv.issueDate) + '</td><td>' + fmtDate(inv.due) + '</td><td>' + status + '</td><td>' + moneyExact(inv.amount) + '</td></tr>';
     }).join('');
-    var payments = [];
-    st.invs.forEach(function (inv) {
-      (inv.payments || []).forEach(function (p) {
-        payments.push({ invoiceId: inv.id, amount: p.amount, date: p.date, note: p.note || '' });
-      });
-    });
-    payments.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    var payments = st.payments;
     var payRows = payments.length ? payments.map(function (p) {
       return '<tr><td>' + esc(p.invoiceId) + '</td><td>' + fmtDate(p.date) + '</td><td>' + esc(p.note) + '</td><td>' + moneyExact(p.amount) + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="muted">No payments recorded yet.</td></tr>';
-    var reliability = st.paidCount === 0 ? 'No payments yet — reliability will show once this customer pays an invoice.'
+    var reliability = payments.length === 0 ? 'No payments yet — reliability will show once this customer pays an invoice.'
+      : st.paidCount === 0 ? 'Partial payment received: ' + moneyExact(st.totalPaid) + ' paid so far across ' + st.partialCount + (st.partialCount === 1 ? ' invoice' : ' invoices') + '. No invoice paid in full yet, so on-time reliability is not measured yet.'
       : st.late === 0 ? 'Pays on time: ' + st.onTime + ' of ' + st.paidCount + ' paid invoices were paid by the due date.'
       : st.onTime + ' of ' + st.paidCount + ' paid invoices were on time, ' + st.late + ' were late.';
     var lastReminder = st.lastReminder
@@ -955,7 +1429,7 @@
     $('customerModalBody').innerHTML =
       '<div class="cards">' +
       '<div class="card kpi"><span class="kpi-label">Total owed</span><span class="kpi-value money">' + money(st.owed) + '</span><span class="kpi-sub">Across ' + st.invs.length + (st.invs.length === 1 ? ' invoice' : ' invoices') + '</span></div>' +
-      '<div class="card kpi"><span class="kpi-label">Total invoiced</span><span class="kpi-value money">' + money(st.total) + '</span><span class="kpi-sub">' + st.paidCount + ' paid</span></div>' +
+      '<div class="card kpi"><span class="kpi-label">Total invoiced</span><span class="kpi-value money">' + money(st.total) + '</span><span class="kpi-sub">' + st.paidCount + ' paid in full' + (st.partialCount ? ' · ' + st.partialCount + ' partially paid' : '') + ' · ' + moneyExact(st.totalPaid) + ' received</span></div>' +
       '<div class="card kpi"><span class="kpi-label">Reliability</span><span class="kpi-value" style="font-size:1.1rem">' + esc(reliability) + '</span><span class="kpi-sub">Last reminder sent: ' + esc(lastReminder) + '</span></div>' +
       '</div>' +
       '<h3>Payment history</h3>' +
@@ -1096,7 +1570,12 @@
     var year = parseInt(key.slice(0, 4), 10), mon = parseInt(key.slice(5, 7), 10) - 1;
     var monthDate = new Date(year, mon, 1);
     var income, expenses, pay, profit, srcNote;
-    if (key === monthKey(today) && serverFinance && serverFinance.summary) {
+    if (serverMode && serverReportData && serverReportData.month === key) {
+      income = centsToDollars(serverReportData.income_minor);
+      expenses = centsToDollars(serverReportData.expenses_minor);
+      pay = centsToDollars(serverReportData.payroll_minor);
+      srcNote = 'From backend server';
+    } else if (key === monthKey(today) && serverFinance && serverFinance.summary) {
       var s = serverFinance.summary;
       income = (s.income_minor || 0) / 100;
       expenses = (s.expenses_minor || 0) / 100;
@@ -1112,13 +1591,22 @@
     }
     profit = round2(income - expenses - pay);
     var issued = state.invoices.filter(function (i) { return (i.issueDate || '').slice(0, 7) === key; });
-    var paidInMonth = state.invoices.filter(function (i) { return isPaid(i) && (i.paidDate || '').slice(0, 7) === key; });
+    /* "Paid" means paid IN FULL: balance 0 with a paid date in this
+       month. A partially-paid invoice is never counted as paid — it
+       is counted separately below, from its payment rows dated in
+       this month. */
+    var paidInMonth = state.invoices.filter(function (i) {
+      return isPaid(i) && (i.paidAmount || 0) > 0 && (i.paidDate || '').slice(0, 7) === key;
+    });
+    var partialInMonth = state.invoices.filter(function (i) {
+      return isPartial(i) && (i.payments || []).some(function (p) { return (p.date || '').slice(0, 7) === key; });
+    });
     var overdueNow = state.invoices.filter(function (i) { return !isPaid(i) && daysOverdue(i) > 0; }).length;
     $('reportCards').innerHTML =
       '<div class="card kpi"><span class="kpi-label">Money in (' + monthLabel(monthDate) + ')</span><span class="kpi-value money">' + money(income) + '</span><span class="kpi-sub">' + srcNote + '</span></div>' +
       '<div class="card kpi"><span class="kpi-label">Money out</span><span class="kpi-value money">' + money(expenses + pay) + '</span><span class="kpi-sub">Expenses ' + money(expenses) + ' + payroll ' + money(pay) + '</span></div>' +
       '<div class="card kpi"><span class="kpi-label">Profit</span><span class="kpi-value money">' + money(profit) + '</span><span class="kpi-sub">Income − expenses (payroll included)</span></div>' +
-      '<div class="card kpi"><span class="kpi-label">Invoices issued</span><span class="kpi-value money">' + issued.length + '</span><span class="kpi-sub">' + paidInMonth.length + ' paid in this month · ' + overdueNow + ' overdue now</span></div>';
+      '<div class="card kpi"><span class="kpi-label">Invoices issued</span><span class="kpi-value money">' + issued.length + '</span><span class="kpi-sub">' + paidInMonth.length + ' paid in full in this month · ' + partialInMonth.length + ' partially paid · ' + overdueNow + ' overdue now</span></div>';
     show($('reportEmpty'), issued.length === 0);
     $('reportRows').innerHTML = issued.map(function (inv) {
       var status = isPaid(inv) ? 'Paid' : isPartial(inv) ? 'Partially paid' : 'Unpaid';
@@ -1126,7 +1614,27 @@
     }).join('');
   }
   $('reportMonth').value = monthKey(today);
-  $('refreshReportBtn').addEventListener('click', renderReport);
+  $('refreshReportBtn').addEventListener('click', function () {
+    if (serverMode) {
+      var key = reportMonthKey();
+      C.apiFetchReport(key).then(function (rep) {
+        if (rep && rep.month === key) serverReportData = rep;
+        renderReport();
+      });
+    } else {
+      renderReport();
+    }
+  });
+  /* Fetch the server report for the shown month whenever server data
+     loads, so Reports shows server figures for any month, not just
+     the current one. */
+  function refreshServerReport() {
+    if (!serverMode) return;
+    var key = reportMonthKey();
+    C.apiFetchReport(key).then(function (rep) {
+      if (rep && rep.month === key) { serverReportData = rep; renderReport(); }
+    });
+  }
   function csvCell(v) {
     var s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1218,20 +1726,38 @@
       var inv = state.invoices.find(function (i) { return i.id === key; });
       if (!inv) return;
       title = 'Edit invoice ' + inv.id;
-      fields = fieldHtml('client', 'Customer', inv.client, 'text', 'required') +
-        fieldHtml('clientEmail', 'Customer email (optional)', inv.clientEmail || '', 'email') +
-        fieldHtml('amount', 'Amount (USD)', inv.amount, 'number', 'min="0.01" step="0.01" required') +
-        fieldHtml('due', 'Due date', inv.due, 'date', 'required') +
-        '<label>Status <select name="status"><option value="unpaid"' + (inv.status !== 'paid' ? ' selected' : '') + '>Unpaid</option>' +
-        '<option value="paid"' + (inv.status === 'paid' ? ' selected' : '') + '>Paid</option></select></label>' +
-        '<label>Repeat <select name="recurring"><option value=""' + (!inv.recurring ? ' selected' : '') + '>Does not repeat</option>' +
-        '<option value="weekly"' + (inv.recurring === 'weekly' ? ' selected' : '') + '>Repeats weekly</option>' +
-        '<option value="monthly"' + (inv.recurring === 'monthly' ? ' selected' : '') + '>Repeats monthly</option></select></label>';
+      if (serverMode) {
+        /* The engine's PATCH /invoices only accepts status,
+           amount_paid, and payment_link — totals and dates cannot be
+           changed on the backend, so they are shown read-only here. */
+        fields = fieldHtml('client', 'Customer', inv.client, 'text', 'required') +
+          fieldHtml('clientEmail', 'Customer email (optional)', inv.clientEmail || '', 'email') +
+          '<p class="muted small">Amount ' + moneyExact(inv.amount) + ' · due ' + fmtDate(inv.due) + ' — totals and dates cannot be changed on the backend. To change them, delete this invoice and create a new one.</p>' +
+          fieldHtml('paymentLink', 'Payment link (optional)', inv.paymentLink || '', 'url') +
+          '<label>Status <select name="status"><option value="unpaid"' + (inv.status !== 'paid' ? ' selected' : '') + '>Unpaid</option>' +
+          '<option value="paid"' + (inv.status === 'paid' ? ' selected' : '') + '>Paid</option></select></label>' +
+          '<p class="muted small">Repeat rules are managed in Settings → Recurring rules when a backend is connected.</p>';
+      } else {
+        fields = fieldHtml('client', 'Customer', inv.client, 'text', 'required') +
+          fieldHtml('clientEmail', 'Customer email (optional)', inv.clientEmail || '', 'email') +
+          fieldHtml('amount', 'Amount (USD)', inv.amount, 'number', 'min="0.01" step="0.01" required') +
+          fieldHtml('due', 'Due date', inv.due, 'date', 'required') +
+          fieldHtml('paymentLink', 'Payment link (optional)', inv.paymentLink || '', 'url') +
+          '<label>Status <select name="status"><option value="unpaid"' + (inv.status !== 'paid' ? ' selected' : '') + '>Unpaid</option>' +
+          '<option value="paid"' + (inv.status === 'paid' ? ' selected' : '') + '>Paid</option></select></label>' +
+          '<label>Repeat <select name="recurring"><option value=""' + (!inv.recurring ? ' selected' : '') + '>Does not repeat</option>' +
+          '<option value="weekly"' + (inv.recurring === 'weekly' ? ' selected' : '') + '>Repeats weekly</option>' +
+          '<option value="monthly"' + (inv.recurring === 'monthly' ? ' selected' : '') + '>Repeats monthly</option></select></label>';
+      }
     } else if (type === 'expense') {
       var ex = state.expenses.find(function (e) { return e.id === key; });
       if (!ex) return;
       title = 'Edit expense';
       fields = fieldHtml('label', 'Description', ex.label, 'text', 'required') +
+        '<label>Category <select name="category">' +
+        ['rent', 'software', 'fuel', 'marketing', 'other'].map(function (c) {
+          return '<option value="' + c + '"' + ((ex.category || 'other') === c ? ' selected' : '') + '>' + c.charAt(0).toUpperCase() + c.slice(1) + '</option>';
+        }).join('') + '</select></label>' +
         fieldHtml('amount', 'Amount (USD)', ex.amount, 'number', 'min="1" step="0.01" required') +
         fieldHtml('date', 'Date', ex.date, 'date', 'required');
     } else if (type === 'payroll') {
@@ -1240,7 +1766,10 @@
       title = 'Edit payroll entry';
       fields = fieldHtml('name', 'Staff name', pr.name, 'text', 'required') +
         fieldHtml('role', 'Role', pr.role, 'text', 'required') +
-        fieldHtml('pay', 'Monthly pay (USD)', pr.pay, 'number', 'min="1" step="0.01" required');
+        fieldHtml('pay', 'Monthly pay (USD)', pr.pay, 'number', 'min="1" step="0.01" required') +
+        fieldHtml('payMonth', 'Pay month (YYYY-MM)', pr.payMonth || monthKey(today), 'text', 'pattern="\\d{4}-\\d{2}" required') +
+        '<label>Status <select name="payStatus"><option value="pending"' + ((pr.status || 'pending') === 'pending' ? ' selected' : '') + '>Pending</option>' +
+        '<option value="paid"' + (pr.status === 'paid' ? ' selected' : '') + '>Paid</option></select></label>';
     } else if (type === 'customer') {
       title = 'Rename customer';
       fields = fieldHtml('name', 'Customer name', key, 'text', 'required') +
@@ -1263,17 +1792,73 @@
     function bad(msg) { showError($('editError'), msg); }
     if (ctx.type === 'invoice') {
       var inv = state.invoices.find(function (i) { return i.id === ctx.key; });
+      if (serverMode && inv.serverId) {
+        /* Server edit: customer name/email via PATCH /customers,
+           status via mark-paid (to paid) or PATCH status open (to
+           unpaid), payment link via PATCH /invoices. Amount and due
+           date are not editable on the backend (not offered in the
+           form). Steps run in order; the first failure stops it. */
+        var sClient = field(f, 'client').value.trim();
+        var sEmail = field(f, 'clientEmail').value.trim();
+        var sLink = field(f, 'paymentLink') ? field(f, 'paymentLink').value.trim() : '';
+        var sStatus = field(f, 'status').value;
+        if (!sClient) return bad('Customer name is required.');
+        if (sEmail && !C.validEmail(sEmail)) return bad('Please enter a valid customer email, or leave it empty.');
+        if (sLink && !/^https?:\/\//i.test(sLink)) return bad('Payment link should start with https://.');
+        var custId = inv.customerId || customerIdByName(inv.client);
+        var chain = Promise.resolve();
+        if (custId && (sClient !== inv.client || sEmail !== (inv.clientEmail || ''))) {
+          chain = chain.then(function () {
+            var upd = {};
+            if (sClient !== inv.client) upd.name = sClient;
+            if (sEmail !== (inv.clientEmail || '')) upd.email = sEmail || null;
+            if (sEmail === '') delete upd.email; /* backend cannot clear an email; keep the old one */
+            if (!Object.keys(upd).length) return null;
+            return C.apiUpdateCustomer(custId, upd).then(function (r) {
+              if (!r.ok) throw new Error(r.error || ('HTTP ' + r.status));
+            });
+          });
+        }
+        chain = chain.then(function () {
+          if (sStatus === 'paid' && !isPaid(inv)) {
+            return C.apiMarkPaid(inv.serverId, null).then(function (r) {
+              if (!r.ok) throw new Error(r.status === 409 ? 'Invoice is already paid in full on the backend.' : (r.error || ('HTTP ' + r.status)));
+            });
+          }
+          if (sStatus === 'unpaid' && isPaid(inv)) {
+            return C.apiUpdateInvoice(inv.serverId, { status: 'open' }).then(function (r) {
+              if (!r.ok) throw new Error(r.error || ('HTTP ' + r.status));
+            });
+          }
+          return null;
+        }).then(function () {
+          if ((sLink || '') !== (inv.paymentLink || '')) {
+            return C.apiUpdateInvoice(inv.serverId, { payment_link: sLink || null }).then(function (r) {
+              if (!r.ok) throw new Error(r.error || ('HTTP ' + r.status));
+            });
+          }
+          return null;
+        }).then(function () {
+          closeEdit(); reloadServerData();
+        }).catch(function (err) {
+          bad('Could not save on the backend: ' + (err && err.message ? err.message : 'unknown error'));
+        });
+        return;
+      }
       var client = field(f, 'client').value.trim();
       var amount = round2(parseFloat(field(f, 'amount').value));
       var due = field(f, 'due').value;
       var email = field(f, 'clientEmail').value.trim();
+      var paymentLink = field(f, 'paymentLink') ? field(f, 'paymentLink').value.trim() : '';
       var recurring = field(f, 'recurring').value || null;
       if (!client) return bad('Customer name is required.');
       if (!(amount > 0)) return bad('Amount must be more than 0.');
       if (amount < (inv.paidAmount || 0)) return bad('Amount cannot be less than what is already paid (' + moneyExact(inv.paidAmount || 0) + ').');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return bad('Please pick a valid due date.');
       if (email && !C.validEmail(email)) return bad('Please enter a valid customer email, or leave it empty.');
+      if (paymentLink && !/^https?:\/\//i.test(paymentLink)) return bad('Payment link should start with https://.');
       inv.client = client; inv.clientEmail = email; inv.amount = amount; inv.due = due;
+      inv.paymentLink = paymentLink;
       if (recurring !== inv.recurring) {
         inv.recurring = recurring;
         inv.recurringNext = recurring ? iso(addFreq(new Date(due + 'T00:00:00'), recurring)) : null;
@@ -1291,21 +1876,48 @@
       var ex = state.expenses.find(function (x) { return x.id === ctx.key; });
       var label = field(f, 'label').value.trim();
       var amt = parseFloat(field(f, 'amount').value);
+      var cat = field(f, 'category') ? field(f, 'category').value : (ex.category || 'other');
       if (!label) return bad('Description is required.');
       if (!(amt > 0)) return bad('Amount must be more than 0.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(field(f, 'date').value)) return bad('Please pick a valid date.');
-      ex.label = label; ex.amount = amt; ex.date = field(f, 'date').value;
+      if (serverMode && ex.serverId) {
+        C.apiUpdateExpense(ex.serverId, { payee: label, category: cat, amount: dollarsToCents(amt), expense_date: field(f, 'date').value }).then(function (r) {
+          if (!r.ok) return bad('Could not save on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+          closeEdit(); reloadServerData();
+        });
+        return;
+      }
+      ex.label = label; ex.amount = amt; ex.date = field(f, 'date').value; ex.category = cat;
     } else if (ctx.type === 'payroll') {
       var pr = state.payroll.find(function (p) { return p.id === ctx.key; });
       var name = field(f, 'name').value.trim(), role = field(f, 'role').value.trim();
       var pay = parseFloat(field(f, 'pay').value);
+      var payMonth = field(f, 'payMonth') ? field(f, 'payMonth').value.trim() : (pr.payMonth || monthKey(today));
+      var payStatus = field(f, 'payStatus') ? field(f, 'payStatus').value : (pr.status || 'pending');
       if (!name) return bad('Staff name is required.');
       if (!role) return bad('Role is required.');
       if (!(pay > 0)) return bad('Monthly pay must be more than 0.');
-      pr.name = name; pr.role = role; pr.pay = pay;
+      if (!/^\d{4}-\d{2}$/.test(payMonth)) return bad('Pay month must look like YYYY-MM.');
+      if (serverMode && pr.serverId) {
+        C.apiUpdatePayroll(pr.serverId, { employee_name: name, role: role, amount: dollarsToCents(pay), pay_month: payMonth, status: payStatus }).then(function (r) {
+          if (!r.ok) return bad('Could not save on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+          closeEdit(); reloadServerData();
+        });
+        return;
+      }
+      pr.name = name; pr.role = role; pr.pay = pay; pr.payMonth = payMonth; pr.status = payStatus;
     } else if (ctx.type === 'customer') {
       var newName = field(f, 'name').value.trim();
       if (!newName) return bad('Customer name is required.');
+      if (serverMode) {
+        var cId = customerIdByName(ctx.key);
+        if (!cId) return bad('Could not find that customer on the backend.');
+        C.apiUpdateCustomer(cId, { name: newName }).then(function (r) {
+          if (!r.ok) return bad('Could not save on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+          closeEdit(); reloadServerData();
+        });
+        return;
+      }
       state.invoices.forEach(function (i) { if (i.client === ctx.key) i.client = newName; });
     }
     save(); closeEdit(); renderAll();
@@ -1341,6 +1953,14 @@
     if (payId) {
       var inv = state.invoices.find(function (i) { return i.id === payId; });
       if (inv && !isPaid(inv)) {
+        if (serverMode && inv.serverId) {
+          C.apiMarkPaid(inv.serverId, null).then(function (r) {
+            if (!r.ok) { alert('Could not mark the invoice paid on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            if (state.draft && state.draft.invoiceId === payId) state.draft = null;
+            reloadServerData();
+          });
+          return;
+        }
         inv.payments = inv.payments || [];
         inv.payments.push({ amount: balance(inv), date: iso(today), note: 'Marked paid' });
         inv.paidAmount = inv.amount;
@@ -1353,6 +1973,13 @@
     if (reopenId) {
       var ri = state.invoices.find(function (i) { return i.id === reopenId; });
       if (ri) {
+        if (serverMode && ri.serverId) {
+          C.apiUpdateInvoice(ri.serverId, { status: 'open' }).then(function (r) {
+            if (!r.ok) { alert('Could not reopen the invoice on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            reloadServerData();
+          });
+          return;
+        }
         ri.status = 'unpaid'; ri.paidDate = null; ri.reminder = 'not sent';
         save(); renderAll();
       }
@@ -1362,6 +1989,14 @@
     if (delInv) {
       var di = state.invoices.find(function (i) { return i.id === delInv; });
       if (di && confirm('Delete invoice ' + di.id + ' (' + di.client + ', ' + moneyExact(di.amount) + ')? This cannot be undone.')) {
+        if (serverMode && di.serverId) {
+          C.apiDeleteInvoice(di.serverId).then(function (r) {
+            if (!r.ok) { alert('Could not delete the invoice on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            if (state.draft && state.draft.invoiceId === delInv) state.draft = null;
+            reloadServerData();
+          });
+          return;
+        }
         state.invoices = state.invoices.filter(function (i) { return i.id !== delInv; });
         if (state.draft && state.draft.invoiceId === delInv) state.draft = null;
         save(); renderAll();
@@ -1372,6 +2007,13 @@
     if (delExp) {
       var de = state.expenses.find(function (x) { return x.id === delExp; });
       if (de && confirm('Delete expense "' + de.label + '" (' + money(de.amount) + ')? This cannot be undone.')) {
+        if (serverMode && de.serverId) {
+          C.apiDeleteExpense(de.serverId).then(function (r) {
+            if (!r.ok) { alert('Could not delete the expense on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            reloadServerData();
+          });
+          return;
+        }
         state.expenses = state.expenses.filter(function (x) { return x.id !== delExp; });
         save(); renderAll();
       }
@@ -1381,6 +2023,13 @@
     if (delPay) {
       var dp = state.payroll.find(function (p) { return p.id === delPay; });
       if (dp && confirm('Delete payroll entry for ' + dp.name + ' (' + money(dp.pay) + '/month)? This cannot be undone.')) {
+        if (serverMode && dp.serverId) {
+          C.apiDeletePayroll(dp.serverId).then(function (r) {
+            if (!r.ok) { alert('Could not delete the payroll entry on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            reloadServerData();
+          });
+          return;
+        }
         state.payroll = state.payroll.filter(function (p) { return p.id !== delPay; });
         save(); renderAll();
       }
@@ -1391,6 +2040,16 @@
     if (delCust) {
       var count = state.invoices.filter(function (i) { return i.client === delCust; }).length;
       if (confirm('Delete customer "' + delCust + '" and their ' + count + (count === 1 ? ' invoice' : ' invoices') + '? This cannot be undone.')) {
+        if (serverMode) {
+          var custId = customerIdByName(delCust);
+          if (!custId) { alert('Could not find that customer on the backend.'); return; }
+          if (count > 0) { alert('The backend will not delete a customer that still has invoices (HTTP 409). Delete their invoices first, then the customer.'); return; }
+          C.apiDeleteCustomer(custId).then(function (r) {
+            if (!r.ok) { alert('Could not delete the customer on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+            reloadServerData();
+          });
+          return;
+        }
         state.invoices = state.invoices.filter(function (i) { return i.client !== delCust; });
         save(); renderAll();
       }
@@ -1409,7 +2068,15 @@
     if (!(amount > 0)) return showError($('addExpenseError'), 'Amount must be more than 0.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return showError($('addExpenseError'), 'Please pick a valid date.');
     showError($('addExpenseError'), null);
-    state.expenses.push({ id: uid('EXP'), label: label, date: date, amount: amount });
+    var category = field(f, 'category') ? field(f, 'category').value : 'other';
+    if (serverMode) {
+      C.apiCreateExpense({ business_id: C.getBusinessId(), payee: label, category: category, amount: dollarsToCents(amount), currency: serverCurrency, expense_date: date }).then(function (r) {
+        if (!r.ok) return showError($('addExpenseError'), 'Could not add the expense on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+        f.reset(); reloadServerData();
+      });
+      return;
+    }
+    state.expenses.push({ id: uid('EXP'), label: label, category: category, date: date, amount: amount });
     save(); renderAll(); f.reset();
   });
   $('addPayrollForm').addEventListener('submit', function (e) {
@@ -1421,7 +2088,14 @@
     if (!role) return showError($('addPayrollError'), 'Role is required.');
     if (!(pay > 0)) return showError($('addPayrollError'), 'Monthly pay must be more than 0.');
     showError($('addPayrollError'), null);
-    state.payroll.push({ id: uid('PAY'), name: name, role: role, pay: pay });
+    if (serverMode) {
+      C.apiCreatePayroll({ business_id: C.getBusinessId(), employee_name: name, role: role, amount: dollarsToCents(pay), currency: serverCurrency, pay_month: monthKey(today), status: 'pending' }).then(function (r) {
+        if (!r.ok) return showError($('addPayrollError'), 'Could not add the payroll entry on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.');
+        f.reset(); reloadServerData();
+      });
+      return;
+    }
+    state.payroll.push({ id: uid('PAY'), name: name, role: role, pay: pay, payMonth: monthKey(today), status: 'pending' });
     save(); renderAll(); f.reset();
   });
 
@@ -1433,6 +2107,7 @@
     reader.onload = function () {
       var lines = String(reader.result).split(/\r?\n/).filter(function (l) { return l.trim(); });
       var added = 0, skipped = 0;
+      var rows = [];
       lines.forEach(function (line) {
         var cols = line.split(',').map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
         if (cols.length < 3) { skipped++; return; }
@@ -1440,13 +2115,44 @@
         if (cols.length >= 4 && /^\d{4}-\d{2}-\d{2}$/.test(cols[3])) {
           id = cols[0]; client = cols[1]; amount = parseFloat(cols[2]); due = cols[3];
         } else {
-          client = cols[0]; amount = parseFloat(cols[1]); due = cols[2]; id = 'INV-' + state.nextInvoice++;
+          client = cols[0]; amount = parseFloat(cols[1]); due = cols[2]; id = null;
         }
         if (!client || !(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(due || '')) { skipped++; return; }
-        if (/invoice/i.test(id) && /customer/i.test(client)) { skipped++; return; } /* header row */
+        if (/invoice/i.test(id || '') && /customer/i.test(client)) { skipped++; return; } /* header row */
+        rows.push({ id: id, client: client, amount: round2(amount), due: due });
+      });
+      if (serverMode) {
+        /* Server import: one customer lookup + one POST per row, in
+           order. A row the backend refuses (e.g. duplicate number)
+           is counted as skipped, with the reason kept. */
+        var failed = [];
+        var chain = Promise.resolve();
+        rows.forEach(function (row) {
+          chain = chain.then(function () {
+            return ensureServerCustomer(row.client, '').then(function (custRes) {
+              if (!custRes.ok) { skipped++; failed.push(row.client + ': ' + (custRes.error || 'customer lookup failed')); return; }
+              var number = row.id || ('INV-' + state.nextInvoice);
+              return C.apiCreateInvoice({
+                business_id: C.getBusinessId(), customer_id: custRes.id,
+                invoice_number: number, amount: dollarsToCents(row.amount),
+                currency: serverCurrency, issue_date: iso(today), due_date: row.due, status: 'open'
+              }).then(function (r) {
+                if (!r.ok) { skipped++; failed.push(number + ': ' + (r.error || ('HTTP ' + r.status))); return; }
+                added++;
+              });
+            });
+          });
+        });
+        chain.then(function () {
+          $('csvStatus').textContent = added + ' invoice' + (added === 1 ? '' : 's') + ' imported to the backend' + (skipped ? ' (' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped)' : '') + (failed.length ? ' — ' + failed.slice(0, 3).join('; ') : '') + '.';
+          reloadServerData();
+        });
+        return;
+      }
+      rows.forEach(function (row) {
         state.invoices.unshift(normalizeInvoice({
-          id: id, client: client, clientEmail: '', customerAddress: '',
-          amount: round2(amount), due: due, issueDate: iso(today),
+          id: row.id || ('INV-' + state.nextInvoice++), client: row.client, clientEmail: '', customerAddress: '',
+          amount: row.amount, due: row.due, issueDate: iso(today),
           status: 'unpaid', reminder: 'not sent', reminderLog: [],
           paidDate: null, paidAmount: 0, payments: [],
           recurring: null, recurringNext: null, ladder: defaultLadder(),
@@ -1509,6 +2215,14 @@
     state.settings = state.settings || {};
     state.settings.approvalRequired = e.target.checked;
     save(); renderDraft();
+    if (serverMode) {
+      /* The approval flag lives on the backend too (reminder
+         settings) — keep it in sync so the worker agrees. */
+      C.apiPutReminderSettings({ approval_required: e.target.checked }).then(function (r) {
+        if (r.ok && r.data) serverReminderSettings = r.data;
+        else $('runLadderStatus').textContent = 'Approval was saved in this browser, but the backend did not accept it: ' + (r.error || ('HTTP ' + r.status)) + '.';
+      });
+    }
   });
   $('runLadderBtn').addEventListener('click', function () {
     var status = $('runLadderStatus');
@@ -1531,6 +2245,94 @@
       status.textContent = 'Could not reach the backend.';
     });
   });
+  /* ---------- Reminder settings panel (7 steps, backend) ----------
+     Server mode: the 7 ladder steps with email/WhatsApp channels are
+     read from GET /businesses/{id}/reminder-settings and saved with
+     PUT. Local mode: the steps are per-invoice (invoice view), so
+     this panel only explains that. */
+  function renderReminderSettingsPanel() {
+    var box = $('reminderStepsBox');
+    if (!box) return;
+    if (!serverMode) {
+      box.innerHTML = '<p class="muted small">Reminder steps live on the backend. Connect a backend (base URL + API key + business ID) to manage all 7 steps here: 3 days before due, due today, and 1, 3, 7, 14, and 30 days overdue. Until then, each invoice has its own per-invoice sequence in the invoice view.</p>';
+      show($('saveReminderSettingsBtn'), false);
+      $('reminderSettingsStatus').textContent = '';
+      return;
+    }
+    var settings = serverReminderSettings || { enabled_steps: C.LADDER_STEP_KEYS.slice(), channels: {}, approval_required: true };
+    var enabled = settings.enabled_steps || [];
+    var channels = settings.channels || {};
+    box.innerHTML = LADDER_STEPS.map(function (s) {
+      var on = enabled.indexOf(s.key) !== -1;
+      var chans = channels[s.key] || [];
+      return '<div class="check-row"><input type="checkbox" data-rem-step="' + s.key + '" ' + (on ? 'checked' : '') + '/>' +
+        '<label><strong>' + C.ladderLabel(s.key) + '</strong></label>' +
+        '<label class="toggle-note" style="margin-left:12px"><input type="checkbox" data-rem-email="' + s.key + '" ' + (chans.indexOf('email') !== -1 ? 'checked' : '') + ' ' + (on ? '' : 'disabled') + '/> Email</label>' +
+        '<label class="toggle-note" style="margin-left:8px"><input type="checkbox" data-rem-wa="' + s.key + '" ' + (chans.indexOf('whatsapp') !== -1 ? 'checked' : '') + ' ' + (on ? '' : 'disabled') + '/> WhatsApp</label></div>';
+    }).join('') +
+    '<p class="muted small">WhatsApp steps need WhatsApp set up on the backend; ticking one here does not send anything until it is.</p>';
+    show($('saveReminderSettingsBtn'), true);
+    $('reminderSettingsStatus').textContent = '';
+  }
+  $('saveReminderSettingsBtn').addEventListener('click', function () {
+    if (!serverMode) return;
+    var enabled = [], channels = {};
+    LADDER_STEPS.forEach(function (s) {
+      var stepCb = document.querySelector('[data-rem-step="' + s.key + '"]');
+      if (stepCb && stepCb.checked) {
+        enabled.push(s.key);
+        var chans = [];
+        var eCb = document.querySelector('[data-rem-email="' + s.key + '"]');
+        var wCb = document.querySelector('[data-rem-wa="' + s.key + '"]');
+        if (eCb && eCb.checked) chans.push('email');
+        if (wCb && wCb.checked) chans.push('whatsapp');
+        channels[s.key] = chans;
+      } else {
+        channels[s.key] = [];
+      }
+    });
+    $('reminderSettingsStatus').textContent = 'Saving…';
+    C.apiPutReminderSettings({ enabled_steps: enabled, channels: channels, approval_required: approvalRequired() }).then(function (r) {
+      if (!r.ok) { $('reminderSettingsStatus').textContent = 'Could not save: ' + (r.error || ('HTTP ' + r.status)) + '.'; return; }
+      serverReminderSettings = r.data;
+      renderReminderSettingsPanel();
+      $('reminderSettingsStatus').textContent = 'Reminder settings saved on the backend.' + (r.droppedOverdue1 ? ' Note: the backend does not support the 1-day-overdue step yet, so it was left off this save — the engine leg is adding it.' : '');
+    });
+  });
+
+  /* ---------- Recurring rules panel (backend) ---------- */
+  function renderRecurringPanel() {
+    var list = $('recurringList');
+    if (!list) return;
+    if (!serverMode) {
+      list.innerHTML = '<p class="muted small">Recurring rules live on the backend. Connect a backend to see and manage them. In local mode, repeats are stored on each invoice instead.</p>';
+      return;
+    }
+    if (!serverRecurring.length) {
+      list.innerHTML = '<p class="muted small">No recurring rules on the backend yet. Create an invoice with Repeat set and a rule is created here automatically.</p>';
+      return;
+    }
+    list.innerHTML = serverRecurring.map(function (rule) {
+      var cust = customerById(rule.customer_id);
+      return '<div class="ledger-row"><div class="ledger-row-top"><span class="ledger-customer">' + esc(cust ? cust.name : 'Unknown customer') + '</span>' +
+        '<span class="ledger-amount money">' + moneyExact(centsToDollars(rule.amount)) + ' · ' + esc(rule.frequency) + '</span></div>' +
+        '<div class="ledger-meta">Next run ' + fmtDate(rule.next_run_date) + ' · due ' + rule.due_days + ' days after issue · ' + (rule.active ? 'active' : 'paused') + '</div>' +
+        '<div class="ledger-actions"><button class="btn btn-danger btn-sm" data-del-rule="' + esc(rule.id) + '" type="button">Delete rule</button></div></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t.getAttribute) return;
+    var ruleId = t.getAttribute('data-del-rule');
+    if (ruleId) {
+      if (!confirm('Delete this recurring rule? Invoices it already generated are kept.')) return;
+      C.apiDeleteRecurring(ruleId).then(function (r) {
+        if (!r.ok) { alert('Could not delete the rule on the backend: ' + (r.error || ('HTTP ' + r.status)) + '.'); return; }
+        reloadServerData();
+      });
+    }
+  });
+
   function renderGoogleClientStatus() {
     var id = C.getGoogleClientId();
     $('googleClientInput').value = id;
@@ -1552,6 +2354,11 @@
   });
   renderGoogleClientStatus();
   $('resetBtn').addEventListener('click', function () {
+    if (serverMode) {
+      if (!confirm('A backend is connected, so the data on screen comes from the server. Resetting here only reloads the server data into this browser — it does not delete anything on the backend. Reload server data now?')) return;
+      reloadServerData();
+      return;
+    }
     if (!confirm('Reset Beta Testing data for this account? Your own invoices, expenses, and payroll will be replaced with the sample data. This cannot be undone.')) return;
     state = seed();
     save(); today = startOfDay(new Date());
@@ -1979,9 +2786,20 @@
     $('verifyStateText').textContent = 'Email not verified yet for ' + account.email + '.';
     $('verifyEmailText').textContent = account.email;
     show($('verifyFormBox'), true);
+    /* The panel must never claim a code was sent before one was.
+       The first line states the send path (or its absence) and that
+       nothing has been sent yet; only a successful send changes it. */
+    var intro = $('verifyIntroText');
+    if (intro) {
+      if (gmailConnected) intro.textContent = 'No code has been sent yet. With Gmail connected, press “Send a code” and a 6-digit code will be sent from your own Gmail account to';
+      else if (C.getApiBase()) intro.textContent = 'No code has been sent yet. With a backend configured, press “Send a code” and the backend will send a 6-digit code to';
+      else intro.textContent = 'No code can be sent yet — no email send path is configured. Connect Gmail or a backend in Settings first, then press “Send a code”. The code would go to';
+    }
     $('verifySendNote').textContent = gmailConnected
-      ? 'With Gmail connected, the code is sent from your own Gmail account to this address.'
-      : 'With a backend configured, the code is sent by the backend. Without either, no code can be sent yet.';
+      ? 'With Gmail connected, “Send a code” sends a 6-digit code from your own Gmail account to this address.'
+      : C.getApiBase()
+        ? 'With a backend configured, “Send a code” asks the backend to send a 6-digit code.'
+        : 'No send path is configured yet — connect Gmail or a backend in Settings before requesting a code.';
     /* If the backend already knows this email as verified, pick that up. */
     C.verificationStatus(account.email).then(function (r) {
       if (r.available && r.verified) {
@@ -2015,6 +2833,7 @@
         });
       }).then(function () {
         $('verifySendNote').textContent = 'Code sent from your Gmail to ' + email + '. It expires in 1 hour.';
+        if ($('verifyIntroText')) $('verifyIntroText').textContent = 'A 6-digit code was sent from your Gmail to';
         showFormOk($('verifyOk'), 'A 6-digit code was sent to ' + email + '.');
       }).catch(function (err) {
         showError($('verifyError'), 'Could not send the code via Gmail: ' + (err && err.message ? err.message : 'unknown error'));
@@ -2029,6 +2848,7 @@
     C.verificationSend(email).then(function (r) {
       if (r.available && r.sent) {
         $('verifySendNote').textContent = 'Code sent' + (r.channel ? ' via ' + r.channel : '') + '. It expires as the backend defines it.';
+        if ($('verifyIntroText')) $('verifyIntroText').textContent = 'A 6-digit code was sent by the backend to';
         showFormOk($('verifyOk'), 'A 6-digit code was sent to ' + email + '.');
       } else {
         showError($('verifyError'), r.detail || 'The verification code could not be sent yet. Your account stays unverified.');
@@ -2130,6 +2950,8 @@
   /* ---------- Init ---------- */
   resetGenForm();
   renderGmailSetup();
+  renderReminderSettingsPanel();
+  renderRecurringPanel();
   renderAll();
   refreshBackendStatus();
   refreshVerifyPanel();

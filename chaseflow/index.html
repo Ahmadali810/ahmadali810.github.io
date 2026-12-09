@@ -71,7 +71,7 @@
         <p class="muted small">Honest note: this is beta-local sign-in. A password is stored in this browser only as a one-way hash (SHA-256 with salt), never in plain text, and never sent anywhere. It is not bank-grade security — it keeps accounts separate on this device. Do not reuse a password you use elsewhere.</p>
         <div class="verify-box" id="verifyPanel" hidden>
           <h3>Verify your email</h3>
-          <p class="muted" id="verifyIntro">We sent a 6-digit code to <strong id="verifyEmailText"></strong>. Enter it below to verify your account.</p>
+          <p class="muted" id="verifyIntro">No code has been sent yet. Press “Resend code” and the backend will try to send a 6-digit code to <strong id="verifyEmailText"></strong>. Enter it below to verify your account.</p>
           <form id="verifyForm" novalidate>
             <label>Verification code <input id="verifyCodeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required/></label>
             <p class="form-error" id="verifyError" role="alert" hidden></p>
@@ -143,7 +143,7 @@
   <section class="panel">
     <h2>About this beta</h2>
     <p>ChaseFlow is in public beta testing. The site is 100% free during beta.</p>
-    <p><strong>Backend:</strong> the hosted ChaseFlow backend (invoice engine and AI drafting) is connected from Settings with its address, API key, and business ID. Until a backend address is set, the status shows “Local mode — data stays in this browser” and reminder drafts use the clearly labelled local template. Finance figures can come from the server once a backend is connected; invoices, expenses, payroll, and customers stay in this browser until the backend adds those endpoints. Nothing here pretends to be connected when it is not.</p>
+    <p><strong>Backend:</strong> the hosted ChaseFlow backend (invoice engine and AI drafting) is connected from Settings with its address, API key, and business ID. Until a backend address is set, the status shows “Local mode — data stays in this browser” and reminder drafts use the clearly labelled local template. Once a backend is connected, invoices, customers, expenses, payroll, payments, finance, reminder settings, and recurring rules all come from the server — reload shows server data. If the backend cannot be reached, the app says so plainly instead of showing stale data as if it were live. Nothing here pretends to be connected when it is not.</p>
     <p><strong>AI drafting:</strong> when the backend is connected and its AI is configured, drafts come from the real AI engine. Otherwise the status reads “AI drafting: off” and drafts are labelled “Template draft — AI off (no key configured)”. No AI key is ever asked for, stored, or shown here.</p>
     <p>Found something confusing, missing, or wrong? <button class="linklike" id="aboutFeedbackBtn" type="button">Send feedback in the app</button> — every message is read.</p>
   </section>

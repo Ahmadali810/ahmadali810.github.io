@@ -185,18 +185,254 @@
     });
   }
 
-  /* ---------- Backend data reads (wired to the engine's real routes) ----------
-     The engine (engine/api.py) exposes, all API-key authed and
-     business-scoped: GET /finance/summary?business_id=,
-     GET /finance/profit?business_id=, POST /ai/draft.
-     There are NO engine endpoints for invoice / expense / payroll /
-     customer CRUD, so those stay local-only (see SYNC_STATUS below).
-     Every call returns null on any failure — the caller falls back to
-     the local ledger and says so. Nothing here fakes a server value. */
+  /* ---------- Ladder (canonical 7 steps) ----------
+     The escalation ladder, in order. before_due fires 3 days before
+     the due date (the engine's own offset, models.STEP_OFFSET_DAYS),
+     due_today on the due date, then 1 / 3 / 7 / 14 / 30 days overdue.
+     Step keys are what the engine accepts in reminder settings and
+     sequence rows; offsets are what the local UI uses to decide
+     whether a step is due. Legacy local data stored numeric steps
+     (1, 3, 7, 14, 30) — ladderStepKey maps those to overdue_N. */
+  var LADDER_STEPS = [
+    { key: 'before_due', offset: -3, label: '3 days before due' },
+    { key: 'due_today', offset: 0, label: 'Due today' },
+    { key: 'overdue_1', offset: 1, label: '1 day overdue' },
+    { key: 'overdue_3', offset: 3, label: '3 days overdue' },
+    { key: 'overdue_7', offset: 7, label: '7 days overdue' },
+    { key: 'overdue_14', offset: 14, label: '14 days overdue' },
+    { key: 'overdue_30', offset: 30, label: '30 days overdue' }
+  ];
+  var LADDER_STEP_KEYS = LADDER_STEPS.map(function (s) { return s.key; });
+  function ladderLabel(key) {
+    for (var i = 0; i < LADDER_STEPS.length; i++) {
+      if (LADDER_STEPS[i].key === key) return LADDER_STEPS[i].label;
+    }
+    return String(key || '');
+  }
+  function ladderOffset(key) {
+    for (var i = 0; i < LADDER_STEPS.length; i++) {
+      if (LADDER_STEPS[i].key === key) return LADDER_STEPS[i].offset;
+    }
+    return null;
+  }
+  /* Normalize a stored step (step key, legacy day number, or the
+     'manual'/'invoice' pseudo-steps) to a ladder step key, or null
+     when it is not a ladder step at all. */
+  function ladderStepKey(step) {
+    if (step === null || step === undefined) return null;
+    var s = String(step);
+    if (LADDER_STEP_KEYS.indexOf(s) !== -1) return s;
+    var n = parseInt(s, 10);
+    if (!isNaN(n) && String(n) === s) return 'overdue_' + n;
+    return null;
+  }
+
+  /* ---------- Backend data API (engine routes, X-API-Key + business_id) ----------
+     One small call wrapper plus one helper per resource. Every helper
+     resolves { ok, status, data, error } and never throws on HTTP
+     errors — callers decide what to show. Network failure resolves
+     ok:false with an error string. Amounts on the wire are integer
+     minor units (cents); callers convert to/from dollars. List
+     endpoints answer { business_id, <table>: rows }. */
+
+  function apiCall(method, path, body) {
+    var base = getApiBase();
+    if (!base) return Promise.resolve({ ok: false, status: 0, data: null, error: 'No backend address set. Add one in Settings.' });
+    var opts = { method: method, headers: apiHeaders() };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return fetchWithTimeout(base + path, opts, 10000).then(function (res) {
+      if (res.status === 204) return { ok: res.ok, status: res.status, data: null, error: null };
+      return res.json().then(function (j) {
+        var detail = (!res.ok && j && j.detail) ? String(j.detail) : null;
+        return { ok: res.ok, status: res.status, data: j, error: detail || (res.ok ? null : 'Backend answered with HTTP ' + res.status + '.') };
+      }).catch(function () {
+        return { ok: res.ok, status: res.status, data: null, error: res.ok ? null : 'Backend answered with HTTP ' + res.status + '.' };
+      });
+    }).catch(function (err) {
+      return { ok: false, status: 0, data: null, error: (err && err.name === 'AbortError') ? 'Backend did not answer in time (10s).' : 'Could not reach the backend.' };
+    });
+  }
+  function apiRows(res, table) {
+    if (!res || !res.ok || !res.data || !Array.isArray(res.data[table])) return null;
+    return res.data[table];
+  }
+  function bizQuery() { return '?business_id=' + encodeURIComponent(getBusinessId()); }
+  function apiGetBusiness() {
+    return apiCall('GET', '/businesses/' + encodeURIComponent(getBusinessId()));
+  }
+  /* Customers. */
+  function apiListCustomers() {
+    return apiCall('GET', '/customers' + bizQuery()).then(function (r) {
+      r.rows = apiRows(r, 'customers'); return r;
+    });
+  }
+  function apiCreateCustomer(fields) {
+    var body = { business_id: getBusinessId(), name: fields.name };
+    if (fields.email) body.email = fields.email;
+    if (fields.contact_name) body.contact_name = fields.contact_name;
+    if (fields.phone) body.phone = fields.phone;
+    return apiCall('POST', '/customers', body);
+  }
+  function apiUpdateCustomer(id, fields) {
+    var body = { business_id: getBusinessId() };
+    for (var k in fields) body[k] = fields[k];
+    return apiCall('PATCH', '/customers/' + encodeURIComponent(id), body);
+  }
+  function apiDeleteCustomer(id) {
+    return apiCall('DELETE', '/customers/' + encodeURIComponent(id) + bizQuery());
+  }
+  function apiCustomerOverview(id) {
+    return apiCall('GET', '/customers/' + encodeURIComponent(id) + '/overview' + bizQuery());
+  }
+  /* Invoices + payments + sequences. */
+  function apiListInvoices() {
+    return apiCall('GET', '/invoices' + bizQuery()).then(function (r) {
+      r.rows = apiRows(r, 'invoices'); return r;
+    });
+  }
+  function apiCreateInvoice(body) { return apiCall('POST', '/invoices', body); }
+  function apiUpdateInvoice(id, fields) {
+    var body = { business_id: getBusinessId() };
+    for (var k in fields) body[k] = fields[k];
+    return apiCall('PATCH', '/invoices/' + encodeURIComponent(id), body);
+  }
+  function apiDeleteInvoice(id) {
+    return apiCall('DELETE', '/invoices/' + encodeURIComponent(id) + bizQuery());
+  }
+  /* amountCents null = full outstanding balance. */
+  function apiMarkPaid(id, amountCents) {
+    var body = { business_id: getBusinessId(), method: 'other' };
+    if (amountCents !== null && amountCents !== undefined) body.amount = amountCents;
+    return apiCall('POST', '/invoices/' + encodeURIComponent(id) + '/mark-paid', body);
+  }
+  function apiListPayments(invoiceId) {
+    var q = bizQuery() + (invoiceId ? '&invoice_id=' + encodeURIComponent(invoiceId) : '');
+    return apiCall('GET', '/payments' + q).then(function (r) {
+      r.rows = apiRows(r, 'payments'); return r;
+    });
+  }
+  function apiInvoicePayments(id) {
+    return apiCall('GET', '/invoices/' + encodeURIComponent(id) + '/payments' + bizQuery()).then(function (r) {
+      r.rows = (r.data && Array.isArray(r.data.payments)) ? r.data.payments : null; return r;
+    });
+  }
+  function apiInvoiceSequences(id) {
+    return apiCall('GET', '/invoices/' + encodeURIComponent(id) + '/sequences' + bizQuery()).then(function (r) {
+      r.rows = (r.data && Array.isArray(r.data.sequences)) ? r.data.sequences : null; return r;
+    });
+  }
+  function apiEnsureSequences(id) {
+    return apiCall('POST', '/invoices/' + encodeURIComponent(id) + '/sequences/ensure', { business_id: getBusinessId() }).then(function (r) {
+      r.rows = (r.data && Array.isArray(r.data.sequences)) ? r.data.sequences : null; return r;
+    });
+  }
+  /* Expenses. */
+  function apiListExpenses() {
+    return apiCall('GET', '/expenses' + bizQuery()).then(function (r) {
+      r.rows = apiRows(r, 'expenses'); return r;
+    });
+  }
+  function apiCreateExpense(body) { return apiCall('POST', '/expenses', body); }
+  function apiUpdateExpense(id, fields) {
+    var body = { business_id: getBusinessId() };
+    for (var k in fields) body[k] = fields[k];
+    return apiCall('PATCH', '/expenses/' + encodeURIComponent(id), body);
+  }
+  function apiDeleteExpense(id) {
+    return apiCall('DELETE', '/expenses/' + encodeURIComponent(id) + bizQuery());
+  }
+  /* Payroll. */
+  function apiListPayroll() {
+    return apiCall('GET', '/payroll' + bizQuery()).then(function (r) {
+      r.rows = apiRows(r, 'payroll'); return r;
+    });
+  }
+  function apiCreatePayroll(body) { return apiCall('POST', '/payroll', body); }
+  function apiUpdatePayroll(id, fields) {
+    var body = { business_id: getBusinessId() };
+    for (var k in fields) body[k] = fields[k];
+    return apiCall('PATCH', '/payroll/' + encodeURIComponent(id), body);
+  }
+  function apiDeletePayroll(id) {
+    return apiCall('DELETE', '/payroll/' + encodeURIComponent(id) + bizQuery());
+  }
+  /* Finance reads (summary/profit already have fetchers below). */
+  function apiFetchForecast(days) {
+    var base = getApiBase();
+    if (!base || !getBusinessId()) return Promise.resolve(null);
+    return fetchWithTimeout(base + '/finance/forecast' + bizQuery() + '&days=' + encodeURIComponent(days || 7), {
+      method: 'GET', headers: apiHeaders()
+    }, 8000).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
+  function apiFetchReport(month) {
+    var base = getApiBase();
+    if (!base || !getBusinessId()) return Promise.resolve(null);
+    return fetchWithTimeout(base + '/finance/report' + bizQuery() + '&month=' + encodeURIComponent(month), {
+      method: 'GET', headers: apiHeaders()
+    }, 8000).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
+  function apiFetchDashboard() {
+    var base = getApiBase();
+    if (!base || !getBusinessId()) return Promise.resolve(null);
+    return fetchWithTimeout(base + '/finance/dashboard' + bizQuery(), {
+      method: 'GET', headers: apiHeaders()
+    }, 8000).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
+  /* Reminder settings. The engine leg is still adding the overdue_1
+     step: if the server rejects the 7-step save with 422, retry once
+     without overdue_1 and report droppedOverdue1 so the UI can say
+     so honestly instead of failing the whole save. */
+  function apiGetReminderSettings() {
+    return apiCall('GET', '/businesses/' + encodeURIComponent(getBusinessId()) + '/reminder-settings');
+  }
+  function apiPutReminderSettings(body) {
+    return apiCall('PUT', '/businesses/' + encodeURIComponent(getBusinessId()) + '/reminder-settings', body).then(function (r) {
+      if (r.ok || r.status !== 422) return r;
+      var hasOne = (body.enabled_steps && body.enabled_steps.indexOf('overdue_1') !== -1) ||
+        (body.channels && body.channels.overdue_1);
+      if (!hasOne) return r;
+      var retry = {};
+      if (body.enabled_steps) retry.enabled_steps = body.enabled_steps.filter(function (s) { return s !== 'overdue_1'; });
+      if (body.channels) {
+        retry.channels = {};
+        for (var k in body.channels) { if (k !== 'overdue_1') retry.channels[k] = body.channels[k]; }
+      }
+      if (body.approval_required !== undefined) retry.approval_required = body.approval_required;
+      return apiCall('PUT', '/businesses/' + encodeURIComponent(getBusinessId()) + '/reminder-settings', retry).then(function (r2) {
+        r2.droppedOverdue1 = r2.ok;
+        return r2;
+      });
+    });
+  }
+  /* Recurring rules. */
+  function apiListRecurring() {
+    return apiCall('GET', '/recurring' + bizQuery()).then(function (r) {
+      r.rows = apiRows(r, 'recurring_rules'); return r;
+    });
+  }
+  function apiCreateRecurring(body) { return apiCall('POST', '/recurring', body); }
+  function apiDeleteRecurring(id) {
+    return apiCall('DELETE', '/recurring/' + encodeURIComponent(id) + bizQuery());
+  }
+  function apiRunRecurring() {
+    return apiCall('POST', '/recurring/run', { business_id: getBusinessId() });
+  }
+
+  /* ---------- Backend data reads (wired to the engine's real routes) ---------- */
   var SYNC_STATUS = {
-    server: ['finance/summary', 'finance/profit', 'ai/draft', 'email/drafts'],
-    localOnly: ['invoices', 'expenses', 'payroll', 'customers', 'reminders']
+    server: ['invoices', 'customers', 'expenses', 'payroll', 'payments', 'finance/summary', 'finance/profit', 'finance/forecast', 'finance/report', 'finance/dashboard', 'ai/draft', 'email/drafts', 'reminder-settings', 'sequences', 'recurring', 'verification'],
+    localOnly: ['per-invoice ladder toggles (local mode only — the backend stores ladder settings per business, and per-invoice sequence status is read from the server)', 'Beta Testing history trend (local sample history, used only when no backend is connected)']
   };
+
   function backendReady() {
     return !!getApiBase() && !!getApiKey() && !!getBusinessId();
   }
@@ -290,8 +526,9 @@
     var base = getApiBase();
     if (!base) return Promise.resolve({ available: false, reason: 'no_backend', detail: 'No backend is configured, so there is no way to send a verification email yet.' });
     if (!verificationCanResend(email)) return Promise.resolve({ available: false, reason: 'rate_limited', detail: 'You have requested 3 codes in the last hour. Please wait before requesting another.' });
+    /* Public endpoint by design — no X-API-Key header here. */
     return fetchWithTimeout(base + '/auth/verification/send', {
-      method: 'POST', headers: apiHeaders(), body: JSON.stringify({ email: email })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email })
     }, 10000).then(function (res) {
       if (res.status === 429) return { available: false, reason: 'rate_limited', detail: 'Too many requests. Please wait before requesting another code.' };
       if (res.status === 503) return { available: false, reason: 'no_send_path', detail: 'The backend has no way to send email yet (no send path configured).' };
@@ -312,7 +549,7 @@
     var base = getApiBase();
     if (!base) return Promise.resolve({ available: false, verified: false, detail: 'No backend is configured.' });
     return fetchWithTimeout(base + '/auth/verification/verify', {
-      method: 'POST', headers: apiHeaders(), body: JSON.stringify({ email: email, code: code })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, code: code })
     }, 10000).then(function (res) {
       if (res.status === 404) return { available: false, verified: false, detail: 'The backend does not have the verification endpoint yet.' };
       if (!res.ok) return { available: false, verified: false, detail: 'The backend answered with HTTP ' + res.status + '.' };
@@ -327,7 +564,7 @@
     var base = getApiBase();
     if (!base) return Promise.resolve({ available: false, verified: false });
     return fetchWithTimeout(base + '/auth/verification/status?email=' + encodeURIComponent(email), {
-      method: 'GET', headers: apiHeaders()
+      method: 'GET', headers: { 'Content-Type': 'application/json' }
     }, 8000).then(function (res) {
       if (!res.ok) return { available: false, verified: false };
       return res.json().then(function (j) {
@@ -424,6 +661,29 @@
     checkBackend: checkBackend, requestAiDraft: requestAiDraft,
     backendReady: backendReady, backendMode: backendMode,
     fetchFinanceSummary: fetchFinanceSummary, fetchFinanceProfit: fetchFinanceProfit,
+    apiCall: apiCall,
+    apiGetBusiness: apiGetBusiness,
+    apiListCustomers: apiListCustomers, apiCreateCustomer: apiCreateCustomer,
+    apiUpdateCustomer: apiUpdateCustomer, apiDeleteCustomer: apiDeleteCustomer,
+    apiCustomerOverview: apiCustomerOverview,
+    apiListInvoices: apiListInvoices, apiCreateInvoice: apiCreateInvoice,
+    apiUpdateInvoice: apiUpdateInvoice, apiDeleteInvoice: apiDeleteInvoice,
+    apiMarkPaid: apiMarkPaid, apiListPayments: apiListPayments,
+    apiInvoicePayments: apiInvoicePayments,
+    apiInvoiceSequences: apiInvoiceSequences, apiEnsureSequences: apiEnsureSequences,
+    apiListExpenses: apiListExpenses, apiCreateExpense: apiCreateExpense,
+    apiUpdateExpense: apiUpdateExpense, apiDeleteExpense: apiDeleteExpense,
+    apiListPayroll: apiListPayroll, apiCreatePayroll: apiCreatePayroll,
+    apiUpdatePayroll: apiUpdatePayroll, apiDeletePayroll: apiDeletePayroll,
+    apiFetchForecast: apiFetchForecast, apiFetchReport: apiFetchReport,
+    apiFetchDashboard: apiFetchDashboard,
+    apiGetReminderSettings: apiGetReminderSettings,
+    apiPutReminderSettings: apiPutReminderSettings,
+    apiListRecurring: apiListRecurring, apiCreateRecurring: apiCreateRecurring,
+    apiDeleteRecurring: apiDeleteRecurring, apiRunRecurring: apiRunRecurring,
+    LADDER_STEPS: LADDER_STEPS, LADDER_STEP_KEYS: LADDER_STEP_KEYS,
+    ladderLabel: ladderLabel, ladderOffset: ladderOffset,
+    ladderStepKey: ladderStepKey,
     SYNC_STATUS: SYNC_STATUS,
     verificationCanResend: verificationCanResend,
     verificationSend: verificationSend, verificationVerify: verificationVerify,
