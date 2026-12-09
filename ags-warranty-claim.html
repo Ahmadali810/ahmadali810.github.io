@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>AGS Warranty Claim Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{--navy:#0b2240;--navy-2:#12315c;--red:#c8102e;--red-dark:#a50d26;--ink:#17222e;--muted:#5b6a7a;--line:#d7dee7;--line-soft:#e6ebf1;--bg:#ffffff;--panel:#f6f8fa;--focus:#0b2240;--error:#b3261e;--error-bg:#fdf1f0;--ok:#146c2e;--ok-bg:#eef7f0;--radius:10px;--bottom-padding:0px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.site-header{background:var(--navy);color:#fff;border-bottom:4px solid var(--red)}
+.site-header-inner{max-width:920px;margin:0 auto;padding:18px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand-mark{background:var(--red);color:#fff;font-weight:800;font-size:22px;letter-spacing:.06em;padding:8px 14px;border-radius:6px;line-height:1;flex:0 0 auto}
+.brand-text{line-height:1.25}.brand-text .brand-name{font-weight:700;font-size:17px}.brand-text .brand-sub{font-size:13px;color:#b9c8dc}
+.header-tag{margin-left:auto;font-size:13px;font-weight:600;color:#dbe5f2;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;min-height:36px;display:inline-flex;align-items:center}
+.wrap{max-width:920px;margin:0 auto;padding:28px 20px 56px}
+.page-head h1{font-size:clamp(24px,4.5vw,34px);line-height:1.2;margin:0 0 8px;color:var(--navy);font-weight:800;letter-spacing:-.01em}
+.page-head p{margin:0 0 6px;color:var(--muted);max-width:680px}
+.no-card-note{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:12px 14px;margin-top:16px;color:var(--ink);font-size:14.5px}
+.no-card-note svg{flex:0 0 auto;margin-top:2px}.no-card-note strong{color:var(--navy)}
+form{margin-top:26px}
+.section{border:1px solid var(--line);border-radius:14px;padding:22px 22px 8px;margin:0 0 22px;background:#fff}
+.section-head{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line-soft);padding-bottom:12px;margin-bottom:18px}
+.section-num{background:var(--navy);color:#fff;font-weight:700;font-size:13px;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;align-self:center}
+.section-head h2{font-size:18px;margin:0;color:var(--navy);font-weight:700}
+.section-head .section-hint{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+.field{margin-bottom:18px;min-width:0}.field.full{grid-column:1/-1}
+label.field-label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px;color:var(--ink)}
+.req{color:var(--red);font-weight:700}.optional-tag{color:var(--muted);font-weight:500;font-size:13px}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+input[type="text"],input[type="email"],input[type="tel"],input[type="date"],textarea{width:100%;min-height:48px;padding:11px 13px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);appearance:none;-webkit-appearance:none}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+input[readonly]{background:var(--panel);color:var(--navy);font-weight:600}
+input:focus,textarea:focus{outline:3px solid rgba(11,34,64,.18);outline-offset:0;border-color:var(--focus)}
+.field.invalid input,.field.invalid textarea,.field.invalid .combo-input-wrap{border-color:var(--error)}
+.field.invalid .combo-input-wrap input{border-color:transparent}
+.error-msg{display:none;color:var(--error);font-size:13.5px;font-weight:500;margin-top:5px}
+.field.invalid .error-msg{display:block}
+.combo{position:relative}
+.combo-input-wrap{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:var(--radius);background:#fff;min-height:48px}
+.combo-input-wrap:focus-within{border-color:var(--focus);outline:3px solid rgba(11,34,64,.18)}
+.combo-input-wrap input{border:none;flex:1 1 auto;min-width:0;min-height:45px}
+.combo-input-wrap input:focus{outline:none;border:none}
+.combo-btn{flex:0 0 auto;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;color:var(--navy);border-radius:8px;padding:0}
+.combo-btn:hover{background:var(--panel)}
+.combo-clear{display:none;font-size:20px;line-height:1;color:var(--muted)}
+.combo.has-value .combo-clear{display:inline-flex}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 34px rgba(11,34,64,.16);max-height:290px;overflow-y:auto;margin:0;padding:6px;list-style:none}
+.combo-list[hidden]{display:none}
+.combo-item{padding:11px 12px;border-radius:7px;cursor:pointer;display:flex;align-items:baseline;gap:10px;min-height:44px}
+.combo-item .ci-label{font-weight:600}
+.combo-item .ci-meta{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.combo-item.active{background:#eaf0f8}
+.combo-item[aria-selected="true"]{background:#f2f6fb}
+.combo-empty{padding:14px 12px;color:var(--muted);font-size:14px}
+.custom-field{display:none}.custom-field.show{display:block}
+.declaration{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:16px;cursor:pointer;margin-bottom:18px}
+.declaration input[type="checkbox"]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--red);flex:0 0 auto;cursor:pointer}
+.declaration span{font-size:14.5px}
+.field.invalid .declaration{border-color:var(--error);background:var(--error-bg)}
+.banner{border-radius:var(--radius);padding:16px 18px;margin-bottom:22px;display:none}
+.banner.show{display:block}
+.banner.error{background:var(--error-bg);border:1.5px solid var(--error);color:#7a1d17}
+.banner.error h3{margin:0 0 4px;font-size:16px;color:var(--error)}
+.banner.error p{margin:0;font-size:14.5px}.banner.error ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}
+.success-panel{display:none;border:1.5px solid var(--ok);background:var(--ok-bg);border-radius:14px;padding:26px 24px;margin-bottom:24px}
+.success-panel.show{display:block}
+.success-panel .ok-icon{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.success-panel h2{margin:0 0 8px;color:var(--ok);font-size:22px;line-height:1.25}
+.success-panel p{margin:0 0 10px;font-size:15px}
+.ref-box{background:#fff;border:1px dashed var(--ok);border-radius:var(--radius);padding:14px 16px;margin:14px 0;display:none}
+.ref-box.show{display:block}
+.ref-box .ref-label{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ref-box .ref-value{font-size:22px;font-weight:800;color:var(--navy);word-break:break-all}
+.success-panel .again-btn{margin-top:8px;background:var(--navy);color:#fff;border:none;border-radius:var(--radius);padding:13px 22px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.success-panel .again-btn:hover{background:var(--navy-2)}
+.submit-area{margin-top:4px}
+.submit-btn{width:100%;background:var(--red);color:#fff;border:none;border-radius:var(--radius);padding:16px 24px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;min-height:56px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.submit-btn:hover:not(:disabled){background:var(--red-dark)}
+.submit-btn:disabled{opacity:.65;cursor:not-allowed}
+.spinner{width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
+.submit-btn.loading .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
+.submit-note{text-align:center;font-size:13.5px;color:var(--muted);margin-top:12px}
+.form-hidden{display:none}
+footer.page-foot{border-top:1px solid var(--line-soft);padding:20px;text-align:center;color:var(--muted);font-size:13.5px}
+footer.page-foot a{color:var(--navy);font-weight:600}
+@media (max-width:640px){.wrap{padding:20px 14px 48px}.section{padding:18px 16px 4px;border-radius:12px}.grid{grid-template-columns:minmax(0,1fr)}.header-tag{margin-left:0}.section-head .section-hint{display:none}}
+</style>
+</head>
+<body>
+<header class="site-header">
+<div class="site-header-inner">
+<div class="brand-mark" aria-hidden="true">AGS</div>
+<div class="brand-text"><div class="brand-name">Atlas Battery Limited</div><div class="brand-sub">AGS Warranty Claim</div></div>
+<span class="header-tag">Customer Warranty Support</span>
+</div>
+</header>
+
+<main class="wrap">
+<div class="page-head">
+<h1>AGS Warranty Claim Form</h1>
+<p>Submit your battery warranty claim by providing the required information. Our warranty team will review your claim and contact you regarding the next steps.</p>
+<div class="no-card-note">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="#0b2240" stroke-width="2"/><path d="M12 8v5M12 16.5v.5" stroke="#c8102e" stroke-width="2.4" stroke-linecap="round"/></svg>
+<div><strong>No warranty card needed.</strong> You can submit a claim even if you do not have your physical warranty card. Your battery model and serial number are enough to start the review.</div>
+</div>
+</div>
+
+<div class="banner error" id="errorBanner" role="alert" tabindex="-1">
+<h3>Your claim could not be submitted</h3>
+<p id="errorBannerText">Please review the highlighted fields and try again. Your information has not been lost.</p>
+<ul id="errorList"></ul>
+</div>
+
+<div class="success-panel" id="successPanel" tabindex="-1">
+<div class="ok-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<h2>Your Warranty Claim Has Been Submitted Successfully!</h2>
+<p>Your warranty claim has been received by Atlas Battery. Our warranty team will review your information and contact you regarding the next steps.</p>
+<div class="ref-box" id="refBox"><div class="ref-label">Claim Reference Number</div><div class="ref-value" id="refValue"></div></div>
+<p id="serverMessage" style="display:none;"></p>
+<p><strong>Please note:</strong> Submission does not mean your claim is approved. Final approval or rejection remains with Atlas Battery's authorized warranty team.</p>
+<button type="button" class="again-btn" id="againBtn">Submit another claim</button>
+</div>
+
+<form id="claimForm" novalidate>
+<!-- Customer -->
+<section class="section">
+<div class="section-head"><span class="section-num" aria-hidden="true">1</span><h2>Customer Information</h2><span class="section-hint"><span class="req">*</span> Required</span></div>
+<div class="grid">
+<div class="field" data-field="customer_name"><label class="field-label" for="customerName">Customer Name <span class="req">*</span></label><input type="text" id="customerName" autocomplete="name" placeholder="e.g. Muhammad Ahmed" /><p class="error-msg">Please enter your full name.</p></div>
+<div class="field" data-field="whatsapp_number"><label class="field-label" for="whatsappNumber">WhatsApp Number <span class="req">*</span></label><input type="tel" id="whatsappNumber" autocomplete="tel" inputmode="tel" placeholder="03XX XXXXXXX" /><p class="hint">Pakistan mobile number on WhatsApp, e.g. 0321 1234567 or +92 321 1234567.</p><p class="error-msg">Please enter a valid Pakistan WhatsApp number (starting with 03, 11 digits).</p></div>
+<div class="field" data-field="city"><label class="field-label" for="cityInput">City <span class="req">*</span></label>
+<div class="combo" id="cityCombo"><div class="combo-input-wrap"><input type="text" id="cityInput" role="combobox" aria-expanded="false" aria-controls="cityList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search your city" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear city"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show cities" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="cityList" role="listbox" hidden></ul></div>
+<p class="error-msg">Please select your city from the list.</p></div>
+<div class="field custom-field" data-field="custom_city" id="customCityWrap"><label class="field-label" for="customCity">Enter Your City <span class="req">*</span></label><input type="text" id="customCity" placeholder="Enter your city" /><p class="error-msg">Please enter your city.</p></div>
+<div class="field" data-field="email"><label class="field-label" for="email">Email Address <span class="optional-tag">(Optional)</span></label><input type="email" id="email" autocomplete="email" placeholder="e.g. name@example.com" /><p class="error-msg">Please enter a valid email address, or leave this field empty.</p></div>
+<div class="field full" data-field="complete_address"><label class="field-label" for="completeAddress">Complete Address <span class="req">*</span></label><textarea id="completeAddress" autocomplete="street-address" rows="3" style="min-height:76px" placeholder="House, street, area, city"></textarea><p class="error-msg">Please enter your complete address.</p></div>
+</div>
+</section>
+
+<!-- Dealer -->
+<section class="section">
+<div class="section-head"><span class="section-num" aria-hidden="true">2</span><h2>Dealer Information</h2><span class="section-hint">Where you bought the battery</span></div>
+<div class="grid">
+<div class="field" data-field="dealer_name"><label class="field-label" for="dealerName">Dealer / Shop Name <span class="req">*</span></label><input type="text" id="dealerName" placeholder="e.g. City Battery Centre" /><p class="error-msg">Please enter the dealer or shop name.</p></div>
+<div class="field" data-field="dealer_city"><label class="field-label" for="dealerCityInput">Dealer City <span class="req">*</span></label>
+<div class="combo" id="dealerCityCombo"><div class="combo-input-wrap"><input type="text" id="dealerCityInput" role="combobox" aria-expanded="false" aria-controls="dealerCityList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search dealer city" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear dealer city"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show cities" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="dealerCityList" role="listbox" hidden></ul></div>
+<p class="error-msg">Please select the dealer city from the list.</p></div>
+<div class="field custom-field" data-field="dealer_custom_city" id="dealerCustomCityWrap"><label class="field-label" for="dealerCustomCity">Enter Dealer City <span class="req">*</span></label><input type="text" id="dealerCustomCity" placeholder="Enter dealer city" /><p class="error-msg">Please enter the dealer city.</p></div>
+</div>
+</section>
+
+<!-- Battery -->
+<section class="section">
+<div class="section-head"><span class="section-num" aria-hidden="true">3</span><h2>Battery Information</h2><span class="section-hint">From the battery label</span></div>
+<div class="grid">
+<div class="field full"><label class="field-label" for="batteryBrand">Battery Brand</label><input type="text" id="batteryBrand" value="AGS / Atlas Battery Limited" readonly tabindex="-1" /></div>
+
+<div class="field" data-field="product_category"><label class="field-label" for="categoryInput">Product Category <span class="req">*</span></label>
+<div class="combo" id="categoryCombo"><div class="combo-input-wrap"><input type="text" id="categoryInput" role="combobox" aria-expanded="false" aria-controls="categoryList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search categories" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear category"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show categories" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="categoryList" role="listbox" hidden></ul></div>
+<p class="error-msg">Please select a product category from the list.</p></div>
+<div class="field custom-field" data-field="custom_category" id="customCategoryWrap"><label class="field-label" for="customCategory">Enter Product Category <span class="req">*</span></label><input type="text" id="customCategory" placeholder="Enter product category" /><p class="error-msg">Please enter the product category.</p></div>
+
+<div class="field" data-field="battery_model"><label class="field-label" for="modelInput">Battery Model <span class="req">*</span></label>
+<div class="combo" id="modelCombo"><div class="combo-input-wrap"><input type="text" id="modelInput" role="combobox" aria-expanded="false" aria-controls="modelList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search, e.g. GX 200F" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear model"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show models" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="modelList" role="listbox" hidden></ul></div>
+<p class="hint">All 59 models from the official Atlas Battery catalogue, plus Other. Start typing to search.</p>
+<p class="error-msg">Please select your battery model from the list.</p></div>
+<div class="field custom-field" data-field="custom_model" id="customModelWrap"><label class="field-label" for="customModel">Enter Battery Model Number <span class="req">*</span></label><input type="text" id="customModel" placeholder="Enter battery model number" /><p class="error-msg">Please enter the battery model number.</p></div>
+
+<div class="field" data-field="serial_number"><label class="field-label" for="serialNumber">Battery Serial Number <span class="req">*</span></label><input type="text" id="serialNumber" autocomplete="off" placeholder="Printed on the battery label" style="text-transform:uppercase" /><p class="hint">You will find the serial number on the sticker or engraving on your battery.</p><p class="error-msg">Please enter the battery serial number (at least 4 characters).</p></div>
+<div class="field" data-field="purchase_date"><label class="field-label" for="purchaseDate">Purchase Date <span class="req">*</span></label><input type="date" id="purchaseDate" /><p class="error-msg">Please select a valid purchase date (not in the future).</p></div>
+</div>
+</section>
+
+<!-- Complaint -->
+<section class="section">
+<div class="section-head"><span class="section-num" aria-hidden="true">4</span><h2>Complaint Information</h2><span class="section-hint">Tell us what went wrong</span></div>
+<div class="grid">
+<div class="field" data-field="complaint_category"><label class="field-label" for="complaintInput">Complaint Category <span class="req">*</span></label>
+<div class="combo" id="complaintCombo"><div class="combo-input-wrap"><input type="text" id="complaintInput" role="combobox" aria-expanded="false" aria-controls="complaintList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search complaints" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear complaint"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show complaints" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="complaintList" role="listbox" hidden></ul></div>
+<p class="error-msg">Please select a complaint category from the list.</p></div>
+<div class="field custom-field" data-field="complaint_custom" id="complaintCustomWrap"><label class="field-label" for="complaintCustom">Describe Your Complaint <span class="req">*</span></label><input type="text" id="complaintCustom" placeholder="Describe your complaint" /><p class="error-msg">Please describe your complaint.</p></div>
+
+<div class="field" data-field="battery_usage"><label class="field-label" for="usageInput">Battery Usage <span class="req">*</span></label>
+<div class="combo" id="usageCombo"><div class="combo-input-wrap"><input type="text" id="usageInput" role="combobox" aria-expanded="false" aria-controls="usageList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search usage" /><button type="button" class="combo-btn combo-clear" data-clear aria-label="Clear usage"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="combo-btn" data-toggle aria-label="Show usage options" tabindex="-1"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1.5 1.5L8 8l6.5-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><ul class="combo-list" id="usageList" role="listbox" hidden></ul></div>
+<p class="error-msg">Please select how the battery is used.</p></div>
+<div class="field custom-field" data-field="custom_usage" id="customUsageWrap"><label class="field-label" for="customUsage">Specify Battery Usage <span class="req">*</span></label><input type="text" id="customUsage" placeholder="Specify battery usage" /><p class="error-msg">Please specify the battery usage.</p></div>
+
+<div class="field" data-field="problem_started_date"><label class="field-label" for="problemDate">When Did the Problem Start? <span class="req">*</span></label><input type="date" id="problemDate" /><p class="error-msg">Please select the date the problem started (not in the future).</p></div>
+<div class="field full" data-field="problem_description"><label class="field-label" for="problemDescription">Describe the Problem <span class="req">*</span></label><textarea id="problemDescription" rows="5" placeholder="Please explain what problem you are experiencing with your battery."></textarea><p class="hint"><span id="descCount">0</span> / 1000 characters (minimum 10)</p><p class="error-msg">Please describe the problem (at least 10 characters).</p></div>
+</div>
+</section>
+
+<!-- Declaration -->
+<section class="section">
+<div class="section-head"><span class="section-num" aria-hidden="true">5</span><h2>Declaration</h2></div>
+<div class="field" data-field="declaration" style="margin-bottom:6px">
+<label class="declaration" for="declaration"><input type="checkbox" id="declaration" /><span>I confirm that the information provided is accurate and complete, and I authorize Atlas Battery Limited to review my warranty claim. <span class="req">*</span></span></label>
+<p class="error-msg">Please confirm the declaration to submit your claim.</p>
+</div>
+</section>
+
+<div class="submit-area">
+<button type="submit" class="submit-btn" id="submitBtn"><span class="spinner" aria-hidden="true"></span><span id="submitBtnText">Submit Warranty Claim</span></button>
+<p class="submit-note">Your details go directly to the Atlas Battery warranty team for review. Submission does not guarantee warranty approval; the final decision rests with the authorized warranty team.</p>
+</div>
+</form>
+</main>
+<footer class="page-foot">Atlas Battery Limited (AGS) &middot; Product catalogue: <a href="https://abl.atlas.pk/products/" target="_blank" rel="noopener">abl.atlas.pk/products</a></footer>
+
+<script>
+var PAKISTAN_CITIES=["Karachi","Lahore","Islamabad","Rawalpindi","Faisalabad","Multan","Peshawar","Quetta","Hyderabad","Sialkot","Gujranwala","Bahawalpur","Sargodha","Sukkur","Larkana","Sheikhupura","Rahim Yar Khan","Jhang","Dera Ghazi Khan","Gujrat","Sahiwal","Wah Cantonment","Mardan","Kasur","Okara","Mingora","Nawabshah","Chiniot","Kotri","Kamoke","Hafizabad","Sadiqabad","Mirpur Khas","Burewala","Kohat","Khanewal","Dera Ismail Khan","Turbat","Muzaffargarh","Abbottabad","Mandi Bahauddin","Shikarpur","Jacobabad","Jhelum","Khanpur","Khairpur","Khuzdar","Pakpattan","Hub","Daska","Gojra","Dadu","Muridke","Bahawalnagar","Samundri","Tando Allahyar","Tando Adam","Jaranwala","Chishtian","Muzaffarabad","Attock","Vehari","Ferozwala","Chakwal","Kamalia","Umerkot","Ahmedpur East","Kot Addu","Wazirabad","Mansehra","Layyah","Mirpur","Swabi","Chaman","Taxila","Nowshera","Khushab","Shahdadkot","Mianwali","Lodhran","Hasilpur","Charsadda","Bhakkar","Badin","Arif Wala","Ghotki","Sambrial","Jatoi","Haroonabad","Daharki","Narowal","Tando Muhammad Khan","Kamber Ali Khan","Mirpur Mathelo","Kandhkot","Bhalwal","Other"];
+var PRODUCT_CATEGORIES=["Automotive Batteries","Motorcycle Batteries","Commercial Batteries","Maintenance Free","Hybrid","Deep Cycle","Tubular","SP-Tall","Lithium-ion","Conventional Batteries","Other"];
+var PRODUCT_CATALOGUE=[
+{model:"6FT 120",group:"GL / GR and other products"},{model:"CGR 40",group:"GL / GR and other products"},{model:"CNG 60",group:"GL / GR and other products"},{model:"GL 50",group:"GL / GR and other products"},{model:"GL 65",group:"GL / GR and other products"},{model:"GL 85",group:"GL / GR and other products"},{model:"GL 100",group:"GL / GR and other products"},{model:"GL 190",group:"GL / GR and other products"},{model:"GR 65",group:"GL / GR and other products"},{model:"GR 100",group:"GL / GR and other products"},{model:"N 125",group:"GL / GR and other products"},{model:"SP 100",group:"GL / GR and other products"},
+{model:"ACE MF65",group:"ACE MF Series"},{model:"ACE MF75",group:"ACE MF Series"},{model:"ACE MF 85",group:"ACE MF Series"},{model:"ACE MF 90",group:"ACE MF Series"},{model:"ACE MF 110",group:"ACE MF Series"},
+{model:"GX 135",group:"GX Series"},{model:"GX 165",group:"GX Series"},{model:"GX 175",group:"GX Series"},{model:"GX 200F",group:"GX Series"},{model:"GX 260F",group:"GX Series"},
+{model:"HB 46 L",group:"HB Hybrid Series"},{model:"HB 46 R",group:"HB Hybrid Series"},{model:"HB 50",group:"HB Hybrid Series"},{model:"HB 65",group:"HB Hybrid Series"},{model:"HB 65 (Thin Pole)",group:"HB Hybrid Series"},
+{model:"MF-50L",group:"Maintenance Free Series"},{model:"MF-60L",group:"Maintenance Free Series"},{model:"MF-65L (Thinpole)",group:"Maintenance Free Series"},{model:"MF-70L",group:"Maintenance Free Series"},{model:"MF-100L",group:"Maintenance Free Series"},{model:"MF-DIN-60",group:"Maintenance Free Series"},{model:"MF-DIN-65",group:"Maintenance Free Series"},
+{model:"DC 150",group:"Deep Cycle Series"},{model:"DC 200",group:"Deep Cycle Series"},{model:"DC 250",group:"Deep Cycle Series"},
+{model:"SP-Tall 1200",group:"SP-Tall Series"},{model:"SP-Tall 1800",group:"SP-Tall Series"},{model:"SP-Tall 2000",group:"SP-Tall Series"},{model:"SP-Tall 2500",group:"SP-Tall Series"},
+{model:"EC-2200",group:"Energy Core Series"},{model:"EC-3000",group:"Energy Core Series"},{model:"EC-3500",group:"Energy Core Series"},
+{model:"WS 45",group:"WS Series"},{model:"WS 50",group:"WS Series"},{model:"WS 55",group:"WS Series"},{model:"WS 110",group:"WS Series"},{model:"WS 115",group:"WS Series"},{model:"WS 135",group:"WS Series"},{model:"WS 150",group:"WS Series"},{model:"WS 165",group:"WS Series"},{model:"WS 180",group:"WS Series"},{model:"WS 195",group:"WS Series"},{model:"WS 220",group:"WS Series"},{model:"WS 230",group:"WS Series"},{model:"WS 260",group:"WS Series"},{model:"WS 270",group:"WS Series"},
+{model:"Atlas Lithium-ion Battery",group:"Lithium"}
+];
+var MODEL_OPTIONS=PRODUCT_CATALOGUE.map(function(p){return p.model;}).concat(["Other"]);
+var COMPLAINT_CATEGORIES=["Battery Not Charging","Battery Not Holding Charge","Low Backup","Battery Swelling","Battery Leakage","Starting Problem","Battery Performance Issue","Other"];
+var USAGE_OPTIONS=["Personal Vehicle","Commercial Vehicle","Motorcycle","UPS","Solar System","Other"];
+var WEBHOOK_URL="https://ummemajeedchaitgpt.app.n8n.cloud/webhook-test/c473daeb-2e86-40bb-88b2-125970396413";
+</script>
+<script>
+(function(){
+"use strict";
+function ComboBox(rootId,getItems,onSelect){
+this.root=document.getElementById(rootId);this.input=this.root.querySelector("input");this.list=this.root.querySelector(".combo-list");this.getItems=getItems;this.onSelect=onSelect||function(){};this.value="";this.items=[];this.activeIndex=-1;this.isOpen=false;var self=this;
+this.input.addEventListener("input",function(){if(self.value&&self.input.value!==self.value){self.value="";self.root.classList.remove("has-value");self.onSelect("");}self.open();self.render();});
+this.input.addEventListener("focus",function(){self.render();self.open();});
+this.input.addEventListener("keydown",function(e){self.onKeyDown(e);});
+this.input.addEventListener("blur",function(){setTimeout(function(){self.close();},150);});
+this.root.querySelector("[data-toggle]").addEventListener("mousedown",function(e){e.preventDefault();if(self.isOpen){self.close();}else{self.input.focus();self.render();self.open();}});
+this.root.querySelector("[data-clear]").addEventListener("mousedown",function(e){e.preventDefault();self.clear();self.input.focus();});
+document.addEventListener("mousedown",function(e){if(!self.root.contains(e.target))self.close();});
+}
+ComboBox.prototype.filtered=function(){var q=this.input.value.trim().toLowerCase();var all=this.getItems();if(!this.value||q!==this.value.toLowerCase()){if(!q)return all.slice();return all.filter(function(it){return it.label.toLowerCase().indexOf(q)!==-1;});}return all.slice();};
+ComboBox.prototype.render=function(){var self=this;this.items=this.filtered();this.list.innerHTML="";if(this.items.length===0){var empty=document.createElement("li");empty.className="combo-empty";empty.textContent="No matching results. Please check the spelling.";this.list.appendChild(empty);this.activeIndex=-1;return;}this.items.forEach(function(item,idx){var li=document.createElement("li");li.className="combo-item";li.setAttribute("role","option");li.id=self.root.id+"-opt-"+idx;li.setAttribute("aria-selected",item.label===self.value?"true":"false");if(idx===self.activeIndex)li.classList.add("active");var label=document.createElement("span");label.className="ci-label";label.textContent=item.label;li.appendChild(label);if(item.meta){var meta=document.createElement("span");meta.className="ci-meta";meta.textContent=item.meta;li.appendChild(meta);}li.addEventListener("mousedown",function(e){e.preventDefault();self.select(item);});li.addEventListener("mousemove",function(){if(self.activeIndex!==idx){self.activeIndex=idx;self.paintActive();}});self.list.appendChild(li);});};
+ComboBox.prototype.paintActive=function(){var children=this.list.children;for(var i=0;i<children.length;i++){if(children[i].classList){children[i].classList.toggle("active",i===this.activeIndex);}}if(this.activeIndex>=0&&children[this.activeIndex]){this.input.setAttribute("aria-activedescendant",children[this.activeIndex].id||"");children[this.activeIndex].scrollIntoView({block:"nearest"});}else{this.input.removeAttribute("aria-activedescendant");}};
+ComboBox.prototype.open=function(){this.isOpen=true;this.list.hidden=false;this.input.setAttribute("aria-expanded","true");};
+ComboBox.prototype.close=function(){this.isOpen=false;this.list.hidden=true;this.input.setAttribute("aria-expanded","false");this.activeIndex=-1;};
+ComboBox.prototype.select=function(item){this.value=item.label;this.input.value=item.label;this.root.classList.add("has-value");this.close();this.onSelect(item.label,item);clearFieldError(this.root.closest(".field"));};
+ComboBox.prototype.setValue=function(label){this.value=label;this.input.value=label;this.root.classList.toggle("has-value",!!label);};
+ComboBox.prototype.clear=function(){this.value="";this.input.value="";this.root.classList.remove("has-value");this.onSelect("");this.render();};
+ComboBox.prototype.onKeyDown=function(e){if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!this.isOpen){this.render();this.open();}if(this.items.length===0)return;if(e.key==="ArrowDown"){this.activeIndex=Math.min(this.activeIndex+1,this.items.length-1);}else{this.activeIndex=Math.max(this.activeIndex-1,0);}this.paintActive();}else if(e.key==="Enter"){if(this.isOpen&&this.activeIndex>=0&&this.items[this.activeIndex]){e.preventDefault();this.select(this.items[this.activeIndex]);}}else if(e.key==="Escape"){this.close();}else if(e.key==="Tab"){this.close();}};
+function setFieldError(el,has){if(!el)return;el.classList.toggle("invalid",!!has);}
+function clearFieldError(el){setFieldError(el,false);}
+function fieldOf(name){return document.querySelector('[data-field="'+name+'"]');}
+function toggleCustom(wrapId,show){var w=document.getElementById(wrapId);if(w)w.classList.toggle("show",!!show);if(!show){var inp=w?w.querySelector("input"):null;if(inp)inp.value="";clearFieldError(w);}}
+
+var cityCombo=new ComboBox("cityCombo",function(){return PAKISTAN_CITIES.map(function(c){return{label:c};});},function(v){toggleCustom("customCityWrap",v==="Other");});
+var dealerCityCombo=new ComboBox("dealerCityCombo",function(){return PAKISTAN_CITIES.map(function(c){return{label:c};});},function(v){toggleCustom("dealerCustomCityWrap",v==="Other");});
+var categoryCombo=new ComboBox("categoryCombo",function(){return PRODUCT_CATEGORIES.map(function(c){return{label:c};});},function(v){toggleCustom("customCategoryWrap",v==="Other");});
+var modelCombo=new ComboBox("modelCombo",function(){return PRODUCT_CATALOGUE.map(function(p){return{label:p.model,meta:p.group};}).concat([{label:"Other"}]);},function(v){toggleCustom("customModelWrap",v==="Other");});
+var complaintCombo=new ComboBox("complaintCombo",function(){return COMPLAINT_CATEGORIES.map(function(c){return{label:c};});},function(v){toggleCustom("complaintCustomWrap",v==="Other");});
+var usageCombo=new ComboBox("usageCombo",function(){return USAGE_OPTIONS.map(function(c){return{label:c};});},function(v){toggleCustom("customUsageWrap",v==="Other");});
+
+["customerName","whatsappNumber","email","completeAddress","dealerName","serialNumber","purchaseDate","problemDate","problemDescription","customCity","dealerCustomCity","customCategory","customModel","complaintCustom","customUsage"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.addEventListener("input",function(){clearFieldError(el.closest(".field"));});el.addEventListener("change",function(){clearFieldError(el.closest(".field"));});});
+document.getElementById("declaration").addEventListener("change",function(){clearFieldError(fieldOf("declaration"));});
+var today=new Date();var todayStr=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+document.getElementById("purchaseDate").max=todayStr;document.getElementById("problemDate").max=todayStr;
+var desc=document.getElementById("problemDescription");var descCount=document.getElementById("descCount");desc.maxLength=1000;desc.addEventListener("input",function(){descCount.textContent=desc.value.length;});
+
+function validPakistanPhone(raw){var v=raw.replace(/[\s\-()]/g,"");return /^(\+92|0092|92|0)?3\d{9}$/.test(v);}
+function validEmail(raw){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw);}
+
+function validate(){
+var errors=[];
+function fail(fieldName,label,el){setFieldError(fieldOf(fieldName),true);errors.push({label:label,el:fieldOf(fieldName)});}
+function pass(fieldName){setFieldError(fieldOf(fieldName),false);}
+var name=document.getElementById("customerName").value.trim();
+if(name.length<2)fail("customer_name","Customer Name");else pass("customer_name");
+var phone=document.getElementById("whatsappNumber").value.trim();
+if(!validPakistanPhone(phone))fail("whatsapp_number","WhatsApp Number");else pass("whatsapp_number");
+if(!cityCombo.value)fail("city","City");else pass("city");
+if(cityCombo.value==="Other"){if(!document.getElementById("customCity").value.trim())fail("custom_city","Enter Your City");else pass("custom_city");}
+var email=document.getElementById("email").value.trim();
+if(email&&!validEmail(email))fail("email","Email Address");else pass("email");
+if(!document.getElementById("completeAddress").value.trim())fail("complete_address","Complete Address");else pass("complete_address");
+if(!document.getElementById("dealerName").value.trim())fail("dealer_name","Dealer / Shop Name");else pass("dealer_name");
+if(!dealerCityCombo.value)fail("dealer_city","Dealer City");else pass("dealer_city");
+if(dealerCityCombo.value==="Other"){if(!document.getElementById("dealerCustomCity").value.trim())fail("dealer_custom_city","Enter Dealer City");else pass("dealer_custom_city");}
+if(!categoryCombo.value)fail("product_category","Product Category");else pass("product_category");
+if(categoryCombo.value==="Other"){if(!document.getElementById("customCategory").value.trim())fail("custom_category","Enter Product Category");else pass("custom_category");}
+if(!modelCombo.value)fail("battery_model","Battery Model");else pass("battery_model");
+if(modelCombo.value==="Other"){if(!document.getElementById("customModel").value.trim())fail("custom_model","Enter Battery Model Number");else pass("custom_model");}
+var serial=document.getElementById("serialNumber").value.trim();
+if(serial.length<4)fail("serial_number","Battery Serial Number");else pass("serial_number");
+var pd=document.getElementById("purchaseDate").value;
+if(!pd||pd>todayStr)fail("purchase_date","Purchase Date");else pass("purchase_date");
+if(!complaintCombo.value)fail("complaint_category","Complaint Category");else pass("complaint_category");
+if(complaintCombo.value==="Other"){if(!document.getElementById("complaintCustom").value.trim())fail("complaint_custom","Describe Your Complaint");else pass("complaint_custom");}
+if(!usageCombo.value)fail("battery_usage","Battery Usage");else pass("battery_usage");
+if(usageCombo.value==="Other"){if(!document.getElementById("customUsage").value.trim())fail("custom_usage","Specify Battery Usage");else pass("custom_usage");}
+var sd=document.getElementById("problemDate").value;
+if(!sd||sd>todayStr)fail("problem_started_date","When Did the Problem Start?");else pass("problem_started_date");
+if(desc.value.trim().length<10)fail("problem_description","Describe the Problem");else pass("problem_description");
+if(!document.getElementById("declaration").checked)fail("declaration","Declaration");else pass("declaration");
+return errors;
+}
+
+var form=document.getElementById("claimForm");var submitBtn=document.getElementById("submitBtn");var submitBtnText=document.getElementById("submitBtnText");var errorBanner=document.getElementById("errorBanner");var errorList=document.getElementById("errorList");var errorBannerText=document.getElementById("errorBannerText");var successPanel=document.getElementById("successPanel");var isSubmitting=false;
+
+function showErrors(errors,msg){errorList.innerHTML="";if(msg)errorBannerText.textContent=msg;else errorBannerText.textContent="Please review the highlighted fields and try again. Your information has not been lost.";errors.forEach(function(e){var li=document.createElement("li");li.textContent=e.label;errorList.appendChild(li);});errorBanner.classList.add("show");errorBanner.focus();errorBanner.scrollIntoView({behavior:"smooth",block:"start"});}
+function hideBanner(){errorBanner.classList.remove("show");}
+
+form.addEventListener("submit",function(e){
+e.preventDefault();if(isSubmitting)return;hideBanner();
+var errors=validate();
+if(errors.length>0){showErrors(errors);if(errors[0].el)errors[0].el.scrollIntoView({behavior:"smooth",block:"center"});return;}
+var payload={
+request_type:"warranty_claim",
+brand:"AGS / Atlas Battery",
+customer:{name:document.getElementById("customerName").value.trim(),whatsapp_number:document.getElementById("whatsappNumber").value.trim(),city:cityCombo.value,custom_city:cityCombo.value==="Other"?document.getElementById("customCity").value.trim():"",address:document.getElementById("completeAddress").value.trim(),email:document.getElementById("email").value.trim()},
+dealer:{name:document.getElementById("dealerName").value.trim(),city:dealerCityCombo.value,custom_city:dealerCityCombo.value==="Other"?document.getElementById("dealerCustomCity").value.trim():""},
+battery:{category:categoryCombo.value,custom_category:categoryCombo.value==="Other"?document.getElementById("customCategory").value.trim():"",model:modelCombo.value,custom_model:modelCombo.value==="Other"?document.getElementById("customModel").value.trim():"",serial_number:document.getElementById("serialNumber").value.trim().toUpperCase(),purchase_date:document.getElementById("purchaseDate").value},
+complaint:{category:complaintCombo.value,custom_category:complaintCombo.value==="Other"?document.getElementById("complaintCustom").value.trim():"",description:desc.value.trim(),problem_started_date:document.getElementById("problemDate").value,usage:usageCombo.value,custom_usage:usageCombo.value==="Other"?document.getElementById("customUsage").value.trim():""},
+declaration_accepted:document.getElementById("declaration").checked,
+submission_timestamp:new Date().toISOString()
+};
+isSubmitting=true;submitBtn.disabled=true;submitBtn.classList.add("loading");submitBtnText.textContent="Submitting...";
+var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=null;if(controller){timer=setTimeout(function(){controller.abort();},30000);}
+fetch(WEBHOOK_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:controller?controller.signal:undefined}).then(function(res){
+if(timer)clearTimeout(timer);
+return res.text().then(function(text){var data=null;try{data=text?JSON.parse(text):null;}catch(_){data=null;}if(!res.ok){var httpErr=new Error("Webhook returned status "+res.status);httpErr.status=res.status;httpErr.body=text||"";throw httpErr;}return data;});
+}).then(function(data){
+form.classList.add("form-hidden");successPanel.classList.add("show");
+var ref="";var msg="";
+if(data&&typeof data==="object"){ref=data.claim_reference_number||data.claimReferenceNumber||data.reference_number||data.referenceNumber||data.claim_id||data.reference||"";msg=data.message||data.msg||"";if(Array.isArray(data)&&data[0]){ref=data[0].claim_reference_number||data[0].reference_number||"";msg=data[0].message||"";}}
+if(ref){document.getElementById("refValue").textContent=ref;document.getElementById("refBox").classList.add("show");}
+if(msg){var sm=document.getElementById("serverMessage");sm.textContent=msg;sm.style.display="block";}
+successPanel.focus();successPanel.scrollIntoView({behavior:"smooth",block:"start"});
+}).catch(function(err){
+var isNotRegistered=err&&err.status===404&&typeof err.body==="string"&&err.body.toLowerCase().indexOf("not registered")!==-1;
+if(isNotRegistered){
+showErrors([],"The warranty system is not accepting submissions right now because the n8n workflow is not running in test mode. Please try again later. Your information is still in the form below.");
+}else{
+showErrors([],"We could not submit your claim. Please check your internet connection and try again. Your information is still in the form below.");
+}
+}).finally(function(){
+isSubmitting=false;submitBtn.disabled=false;submitBtn.classList.remove("loading");submitBtnText.textContent="Submit Warranty Claim";
+});
+});
+document.getElementById("againBtn").addEventListener("click",function(){
+successPanel.classList.remove("show");document.getElementById("refBox").classList.remove("show");form.reset();descCount.textContent="0";
+[cityCombo,dealerCityCombo,categoryCombo,modelCombo,complaintCombo,usageCombo].forEach(function(c){c.clear();});
+["customCityWrap","dealerCustomCityWrap","customCategoryWrap","customModelWrap","complaintCustomWrap","customUsageWrap"].forEach(function(id){document.getElementById(id).classList.remove("show");});
+form.classList.remove("form-hidden");window.scrollTo({top:0,behavior:"smooth"});
+});
+})();
+</script>
+</body>
+</html>
