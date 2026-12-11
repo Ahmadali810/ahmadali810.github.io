@@ -20,6 +20,7 @@
   .test-banner b{color:#f5c542}
   .test-banner p{margin:6px 0 0;font-size:14.5px}
   .ok-box{background:rgba(46,158,91,.14);border:1px solid #2e9e5b;border-radius:16px;padding:18px 20px;margin:0 0 14px}
+  .warn-box{background:rgba(214,158,46,.12);border:1px solid #d69e2e;border-radius:16px;padding:18px 20px;margin:0 0 14px}
   .ok-box p{margin:6px 0 0;font-size:14.5px}
   #signup-log{background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#e6edf3;white-space:pre-wrap;min-height:48px}
   .mono{font-family:'JetBrains Mono',monospace;font-size:13.5px;word-break:break-all}
@@ -74,13 +75,13 @@
       </ol>
       <p><b>Never do this:</b> do not type the number into the API Setup “Add phone number” screen, do not delete the app account, and do not onboard through another provider — the number can get stuck there, and Meta does not support moving a number between providers.</p>
 
-      <h2>Webhook — ready</h2>
-      <div class="ok-box">
-        <p><b>messages</b> — Subscribed</p>
-        <p><b>history</b> — Subscribed</p>
-        <p><b>smb_app_state_sync</b> — Subscribed</p>
-        <p><b>smb_message_echoes</b> — Subscribed</p>
-        <p>These are the fields Coexistence onboarding needs for contacts and history sync.</p>
+      <h2>Webhook — not configured yet</h2>
+      <div class="warn-box">
+        <p><b>messages</b> — Not subscribed</p>
+        <p><b>history</b> — Not subscribed</p>
+        <p><b>smb_app_state_sync</b> — Not subscribed</p>
+        <p><b>smb_message_echoes</b> — Not subscribed</p>
+        <p>These are the fields Coexistence onboarding needs for contacts and history sync. The webhook callback URL is not set yet, so no WhatsApp events are being received.</p>
       </div>
 
       <h2>What happens after onboarding</h2>
