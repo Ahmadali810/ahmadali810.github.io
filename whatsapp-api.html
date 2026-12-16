@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
 <link rel="icon" href="data:,">
-<title>WhatsApp Business API — Onboard Your Number | Ahmad Ali</title>
-<meta name="description" content="Onboard a business WhatsApp number to the WhatsApp Business Platform (Cloud API) and connect it to automation for replies, bookings and follow-ups.">
+<title>WhatsApp Business API Onboarding | Ahmad Ali</title>
+<meta name="description" content="Connect the WhatsApp Business app number your customers already know to the WhatsApp Business Platform, while it keeps working on your phone. Requirements, onboarding steps and what happens next.">
 <meta name="author" content="Ahmad Ali">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#7C3AED">
@@ -17,13 +17,19 @@
 <link rel="stylesheet" href="style.css">
 <style>
   .test-banner{background:rgba(230,168,23,.14);border:1px solid #e6a817;border-radius:16px;padding:18px 20px;margin:0 0 14px}
-  .test-banner b{color:#f5c542}
-  .test-banner p{margin:6px 0 0;font-size:14.5px}
-  .ok-box{background:rgba(46,158,91,.14);border:1px solid #2e9e5b;border-radius:16px;padding:18px 20px;margin:0 0 14px}
-  .warn-box{background:rgba(214,158,46,.12);border:1px solid #d69e2e;border-radius:16px;padding:18px 20px;margin:0 0 14px}
-  .ok-box p{margin:6px 0 0;font-size:14.5px}
-  #signup-log{background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#e6edf3;white-space:pre-wrap;min-height:48px}
-  .mono{font-family:'JetBrains Mono',monospace;font-size:13.5px;word-break:break-all}
+  .test-banner b{color:#b97f06}
+  @media(prefers-color-scheme:dark){.test-banner b{color:#f5c542}}
+  .test-banner p{margin:6px 0 0;font-size:14.5px;color:var(--ink2)}
+  .warn-box{background:rgba(214,158,46,.12);border:1px solid #d69e2e;border-radius:16px;padding:18px 20px}
+  .warn-box p{margin:0 0 8px;font-size:14.5px;color:var(--ink2)}
+  .warn-box p:last-child{margin-bottom:0}
+  #signup-log{background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#e6edf3;white-space:pre-wrap;min-height:48px;margin-top:18px}
+  .onboard-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px;position:relative;z-index:1}
+  @media(max-width:980px){.onboard-steps{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.onboard-steps{grid-template-columns:1fr}}
+  .check-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+  .check-list li{font-size:15px;color:var(--ink2);display:flex;gap:10px}
+  .check-list li::before{content:"✓";color:var(--violet);font-weight:800;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -46,47 +52,174 @@
   <section class="page-hero">
     <div class="wrap">
       <span class="kicker">WhatsApp Business Platform</span>
-      <h1>WhatsApp Business API</h1>
-      <p>Onboard a business WhatsApp number to the WhatsApp Business Platform (Cloud API) and connect it to automation that replies to enquiries, takes bookings and follows up, so no customer is left waiting for an answer.</p>
-      <p class="small" style="margin-top:14px">Last updated: December 2026</p>
+      <h1>Keep your number. Connect it to automation.</h1>
+      <p>WhatsApp Coexistence connects the WhatsApp Business app number your customers already know to the WhatsApp Business Platform. The same number keeps working on your phone, and it can also be connected to a system that replies to enquiries, takes bookings and follows up.</p>
+      <div class="hero-ctas" style="margin-top:26px">
+        <a class="btn btn-primary" href="#start">Start Onboarding</a>
+        <a class="btn btn-ghost" href="#steps">See the Steps ↓</a>
+      </div>
+      <p class="small">Last updated: December 2026</p>
     </div>
   </section>
 
-  <section class="section-sm" style="padding-top:0">
-    <div class="wrap legal">
+  <section class="section-sm" style="padding-top:12px">
+    <div class="wrap">
       <div class="test-banner">
-        <b>TEST ONLY — App Review is still pending.</b>
-        <p>Production onboarding opens after Meta approves the app. For now this page is for testing only, and only users added to the app can use the flow.</p>
+        <b>Current status: App Review is still in progress.</b>
+        <p>Checked on 16 December 2026. Client production onboarding opens after Meta approves the app. Until then, this flow is for testing and only users added to the app can use it.</p>
       </div>
+    </div>
+  </section>
 
-      <h2>Onboard your number</h2>
-      <p>Click the button to open the Embedded Signup flow. This is the existing-number (Coexistence) flow: your number keeps working in the WhatsApp Business app and also connects to the Cloud API. When the flow completes, the session info appears in the box below.</p>
-      <p><button class="btn btn-primary" id="launchBtn" onclick="launchWhatsAppSignup()" style="border:0;cursor:pointer">Login with Facebook</button></p>
-      <p>Direct link (same flow, Meta-hosted, no button needed): <a href="https://business.facebook.com/messaging/whatsapp/onboard/?app_id=4618053455115557&amp;config_id=1022897556912542&amp;extras=%7B%22version%22%3A%22v4%22%2C%22sessionInfoVersion%22%3A%223%22%2C%22featureType%22%3A%22whatsapp_business_app_onboarding%22%7D" target="_blank" rel="noopener">Open the Meta-hosted signup page</a></p>
-      <div id="signup-log">Session info will appear here once the flow completes.</div>
-
-      <h2>How onboarding works</h2>
-      <ol>
-        <li>In the flow, choose “A number on the WhatsApp Business app” (your existing number).</li>
-        <li>A Facebook Business message arrives on your phone: <b>Connect → Connect to the Business Platform → Confirm</b>.</li>
-        <li>Choose whether to share chat history (sharing is better, so past conversations carry over).</li>
-        <li>Scan the QR code, choose the portfolio, Finish.</li>
-        <li>The provider syncs contacts and history within a day — keep the WhatsApp Business app open.</li>
-      </ol>
-      <p><b>Never do this:</b> do not type the number into the API Setup “Add phone number” screen, do not delete the app account, and do not onboard through another provider — the number can get stuck there, and Meta does not support moving a number between providers.</p>
-
-      <h2>Webhook — not configured yet</h2>
-      <div class="warn-box">
-        <p><b>messages</b> — Not subscribed</p>
-        <p><b>history</b> — Not subscribed</p>
-        <p><b>smb_app_state_sync</b> — Not subscribed</p>
-        <p><b>smb_message_echoes</b> — Not subscribed</p>
-        <p>These are the fields Coexistence onboarding needs for contacts and history sync. The webhook callback URL is not set yet, so no WhatsApp events are being received.</p>
+  <section class="section-sm">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Coexistence</span>
+        <h2>One number, on your phone and in your system.</h2>
+        <p>You do not need a new number, and your team does not have to give up the WhatsApp Business app. Customers keep messaging the number they already have saved.</p>
       </div>
+      <div class="how">
+        <article class="how-card reveal">
+          <span class="n">ON YOUR PHONE</span>
+          <h3>The app keeps working</h3>
+          <p>Your existing WhatsApp Business app stays on your phone for normal chats, calls and personal replies from your team.</p>
+        </article>
+        <article class="how-card reveal">
+          <span class="n">IN THE SYSTEM</span>
+          <h3>Automation can help</h3>
+          <p>The connected number can be used by an automation system for enquiry replies, booking messages, reminders and follow-ups.</p>
+        </article>
+        <article class="how-card reveal">
+          <span class="n">YOUR ACCOUNT</span>
+          <h3>Your business stays in control</h3>
+          <p>Onboarding is completed with the business's own number and its own WhatsApp Business account, through Meta's Embedded Signup flow.</p>
+        </article>
+      </div>
+    </div>
+  </section>
 
-      <h2>What happens after onboarding</h2>
-      <p>Once the number is connected, the automation can reply to customer enquiries, confirm bookings and send reminders, and follow up on its own schedule. The setup is completed per business, with the business’s own number and its own WhatsApp Business account.</p>
-      <p>Questions before onboarding? <a href="https://calendly.com/vornexia4/15min" target="_blank" rel="noopener">Book a call</a>.</p>
+  <section class="section-sm">
+    <div class="wrap">
+      <div class="services">
+        <article class="service reveal">
+          <div class="icon-box">💬</div>
+          <h3>Who this is for</h3>
+          <p>Businesses that already receive customer enquiries, orders or booking requests on a WhatsApp Business app number, and want those conversations handled in a more organised way.</p>
+          <ul>
+            <li>Online stores answering product and order questions</li>
+            <li>Clinics handling appointment enquiries and reminders</li>
+            <li>Service businesses that miss messages after working hours</li>
+            <li>Teams that want follow-ups to happen on a set schedule</li>
+          </ul>
+        </article>
+        <article class="service reveal">
+          <div class="icon-box">✓</div>
+          <h3>Before you start</h3>
+          <p>Have these ready before opening the signup flow, so onboarding does not stop halfway.</p>
+          <ul>
+            <li>The WhatsApp Business app, updated to a recent version</li>
+            <li>The business number already active in that app</li>
+            <li>The phone with the number, nearby and unlocked</li>
+            <li>A recent backup of your WhatsApp chats</li>
+            <li>Admin access to the business portfolio in Meta</li>
+            <li>The Facebook login that manages the business</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm" id="steps">
+    <div class="wrap">
+      <div class="blueprint">
+        <span class="kicker">Onboarding Steps</span>
+        <h2>What you will do, step by step.</h2>
+        <p class="lead">The flow itself runs on Meta's screens. You confirm the important choices on your own phone, so nobody else can connect your number for you.</p>
+        <div class="onboard-steps">
+          <div class="step"><div class="step-num">1</div><h3>Start the signup</h3><p>Use the onboarding button on this page to open Meta's Embedded Signup flow for an existing WhatsApp Business app number.</p></div>
+          <div class="step"><div class="step-num">2</div><h3>Log in with Facebook</h3><p>Sign in with the Facebook account that manages your business, and choose the correct business portfolio.</p></div>
+          <div class="step"><div class="step-num">3</div><h3>Choose your existing number</h3><p>Select the option for a number already on the WhatsApp Business app. Do not register a new number.</p></div>
+          <div class="step"><div class="step-num">4</div><h3>Confirm in the app</h3><p>A Facebook Business message arrives on your phone. Open it and choose Connect, then Connect to the Business Platform, then Confirm.</p></div>
+          <div class="step"><div class="step-num">5</div><h3>History and QR code</h3><p>Choose whether to share chat history, then scan the QR code shown in the flow with your phone.</p></div>
+          <div class="step"><div class="step-num">6</div><h3>Finish and keep the app open</h3><p>Complete the flow and keep the WhatsApp Business app open so contacts and history can sync.</p></div>
+        </div>
+        <div class="domain-note">
+          <b>Important</b>
+          <p>Never type your number into the API Setup “Add phone number” screen, never delete your WhatsApp Business app account, and do not onboard the same number through another provider first. Meta does not support moving a number between providers, so the number can get stuck.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm" id="start">
+    <div class="wrap">
+      <div class="booking">
+        <div class="booking-side">
+          <span class="kicker">Start Here</span>
+          <h2>Open the onboarding flow.</h2>
+          <p>This button opens the existing-number Coexistence flow. Keep your phone beside you, because Meta will ask you to confirm inside the WhatsApp Business app.</p>
+          <ul>
+            <li>Existing WhatsApp Business app number</li>
+            <li>Confirmation on your own phone</li>
+            <li>The app keeps working after connection</li>
+          </ul>
+        </div>
+        <div class="book-panel">
+          <div class="book-panel-inner">
+            <span class="book-badge">Testing until App Review approval</span>
+            <h3>WhatsApp Embedded Signup</h3>
+            <p>Use the button below, or the direct Meta-hosted link if the popup does not open. Both open the same WhatsApp Business app onboarding flow.</p>
+            <p><button class="btn btn-primary book-cta" id="launchBtn" onclick="launchWhatsAppSignup()" style="border:0;cursor:pointer">Login with Facebook</button></p>
+            <p><a href="https://business.facebook.com/messaging/whatsapp/onboard/?app_id=4618053455115557&amp;config_id=1022897556912542&amp;extras=%7B%22version%22%3A%22v4%22%2C%22sessionInfoVersion%22%3A%223%22%2C%22featureType%22%3A%22whatsapp_business_app_onboarding%22%7D" target="_blank" rel="noopener">Open the Meta-hosted signup page</a></p>
+            <div id="signup-log">Session info will appear here once the flow completes.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="wrap">
+      <div class="services">
+        <article class="service reveal">
+          <div class="icon-box">→</div>
+          <h3>What happens after onboarding</h3>
+          <p>Once Meta approval and the technical setup are complete, the connected number is configured for your business before any automation goes live.</p>
+          <ul>
+            <li>Contacts and shared history finish syncing</li>
+            <li>Your business information and reply rules are added</li>
+            <li>Booking, reminder and follow-up flows are connected</li>
+            <li>The system is tested with you before customers use it</li>
+            <li>Your team can still step into conversations in the app</li>
+          </ul>
+        </article>
+        <article class="service reveal">
+          <div class="icon-box">i</div>
+          <h3>Honest setup status</h3>
+          <p>Nothing on this page should be read as production ready yet.</p>
+          <div class="warn-box" style="margin-top:18px">
+            <p><b>App Review:</b> still in progress, checked 16 December 2026.</p>
+            <p><b>Webhook:</b> not configured yet. The callback is empty and no WhatsApp event fields are subscribed, so no WhatsApp events are being received.</p>
+            <p><b>Backend:</b> the client onboarding backend still has to be completed and tested before production use.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Questions</span>
+        <h2>Before you connect your number.</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Will WhatsApp stop working on my phone?</summary><p>No. Coexistence is built for the same WhatsApp Business app number to keep working on the phone while also connecting to the WhatsApp Business Platform.</p></details>
+        <details><summary>Do I need a new number?</summary><p>No. This page is for the number already active in your WhatsApp Business app, the one your customers already know.</p></details>
+        <details><summary>Can someone else onboard my number for me?</summary><p>The confirmation happens inside your WhatsApp Business app and with your Facebook login, so the business owner or an authorised admin should complete those steps.</p></details>
+        <details><summary>Is client onboarding open today?</summary><p>Not for production yet. App Review is still in progress, and the webhook and backend setup still have to be completed and tested.</p></details>
+      </div>
+      <p style="text-align:center;margin-top:28px;color:var(--ink2)">Questions before onboarding? <a href="https://calendly.com/vornexia4/15min" target="_blank" rel="noopener" style="color:var(--violet);font-weight:700">Book a call</a>.</p>
     </div>
   </section>
 </main>
@@ -132,11 +265,11 @@
     }
     FB.login(function(response) {
       if (response.authResponse) {
-        document.getElementById('signup-log').textContent = 'Code received. Send this code to the backend (n8n) to exchange it for a token. The code itself is never shown on this page.';
+        document.getElementById('signup-log').textContent = 'Signup code received. The code itself is never shown on this page.';
       } else {
         document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
       }
-    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
+    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "sessionInfoVersion":"3", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
   }
 </script>
 <script src="main.js"></script>

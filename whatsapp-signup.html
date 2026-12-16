@@ -49,7 +49,7 @@
     <div class="wrap">
       <span class="kicker">WhatsApp Business Platform — Test</span>
       <h1>Embedded Signup — Test Launch</h1>
-      <p>This page launches the WhatsApp Embedded Signup flow for testing the Tech Provider app. It is a test page, not a customer page. App ID 4618053455115557. ES Config 1022897556912542 (created Dec 7, 2026, never expires).</p>
+      <p>This page launches the WhatsApp Embedded Signup flow for testing the Tech Provider app. It is a test page, not a customer page. The client onboarding page is the WhatsApp API page.</p>
       <p class="small" style="margin-top:14px">Last updated: December 2026</p>
     </div>
   </section>
@@ -61,9 +61,9 @@
         <p>The Meta dashboard says: “You cannot use this app in production until app review is completed.” Production onboarding only happens after approval. For testing, users must be added manually in App Roles.</p>
       </div>
 
-      <div class="ok-box">
-        <b>Cleared:</b>
-        <p>Business verification is done. Integrity: “Your business has been cleared to continue with integration.” Webhook is live — the callback URL is in the Meta dashboard (Webhooks section). <b>messages</b>, <b>history</b>, <b>smb_app_state_sync</b> and <b>smb_message_echoes</b> are all subscribed.</p>
+      <div class="todo-box">
+        <b>Checked 16 December 2026:</b>
+        <p>Business verification is done and the Embedded Signup configuration exists. App Review is still in progress. The webhook is not configured yet: the callback is empty and no WhatsApp event fields are subscribed.</p>
       </div>
 
       <h2>1. Launch Embedded Signup (test)</h2>
@@ -73,16 +73,16 @@
       <p>Direct link (same flow, Meta-hosted): <a href="https://business.facebook.com/messaging/whatsapp/onboard/?app_id=4618053455115557&amp;config_id=1022897556912542&amp;extras=%7B%22version%22%3A%22v4%22%2C%22sessionInfoVersion%22%3A%223%22%2C%22featureType%22%3A%22whatsapp_business_app_onboarding%22%7D" target="_blank" rel="noopener">Meta-hosted Embedded Signup landing page</a></p>
       <div id="signup-log">Session info will appear here (WABA ID and Phone Number ID) once the flow completes.</div>
 
-      <h2>2. Before this button works — allow-list this domain</h2>
-      <p>Meta only returns access tokens to authorized domains. Add <span class="mono">ahmadali810.github.io</span> to the app’s allow list (App Dashboard → Facebook Login for Business → Manage Domains) and enable Login with the JavaScript SDK. Until then the login popup will fail. Only https pages are supported.</p>
+      <h2>2. Domain and JavaScript SDK</h2>
+      <p>Verified on 16 December 2026: this site is on the app's allowed domains list and Login with the JavaScript SDK is enabled.</p>
 
-      <h2>3. Webhook — done, the 3 fields are subscribed</h2>
-      <div class="ok-box">
-        <p><b>messages</b> — Subscribed</p>
-        <p><b>history</b> — Subscribed</p>
-        <p><b>smb_app_state_sync</b> — Subscribed</p>
-        <p><b>smb_message_echoes</b> — Subscribed</p>
-        <p>These are the fields Coexistence onboarding needs for contacts and history sync. Two fields are still unsubscribed (<b>message_echoes</b> and <b>payment_events</b>) — neither is needed for onboarding your number.</p>
+      <h2>3. Webhook — not configured yet</h2>
+      <div class="todo-box">
+        <p><b>messages</b> — Not subscribed</p>
+        <p><b>history</b> — Not subscribed</p>
+        <p><b>smb_app_state_sync</b> — Not subscribed</p>
+        <p><b>smb_message_echoes</b> — Not subscribed</p>
+        <p>The callback is empty, so no WhatsApp events are being received. The client onboarding backend also still has to be completed and tested.</p>
       </div>
 
       <h2>4. Onboarding your own number — your steps only</h2>
@@ -95,36 +95,8 @@
       </ol>
       <p><b>Never do this:</b> do not type the number into the API Setup “Add phone number” screen, do not delete the app account, and do not onboard through another provider — the number can get stuck there, and Meta does not support moving a number between providers.</p>
 
-      <h2>5. Code used on this page (as given by Meta)</h2>
-      <div class="signup-code">const fbLoginCallback = (response) =&gt; {
-  if (response.authResponse) {
-    const code = response.authResponse.code;
-    // Send this code to your backend first, then
-    // exchange it server-to-server for a token.
-    // Send the WABA and Phone IDs along with it.
-  }
-}
-
-const launchWhatsAppSignup = () =&gt; {
-  FB.login(fbLoginCallback, {
-    config_id: '1022897556912542',
-    response_type: 'code',
-    override_default_response_type: true,
-    extras: {"version":"v4",
-             "featureType":"whatsapp_business_app_onboarding",
-             "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}}
-  });
-}
-
-window.addEventListener('message', (event) =&gt; {
-  if (event.origin !== "https://www.facebook.com") return;
-  try {
-    const data = JSON.parse(event.data);
-    if (data.type === 'WA_EMBEDDED_SIGNUP') {
-      // WABA ID + Phone Number ID arrive here.
-    }
-  } catch { /* ignore */ }
-});</div>
+      <h2>5. Launch settings</h2>
+      <p>Every launch path on this site supplies Embedded Signup v4, Session Info 3 and the WhatsApp Business app onboarding feature type in code.</p>
       <p class="small" style="margin-top:14px">The system user token is never written on this page. Create an Admin token in Business Settings with business_management, whatsapp_business_management and whatsapp_business_messaging permissions, and keep it out of any page.</p>
     </div>
   </section>
@@ -175,7 +147,7 @@ window.addEventListener('message', (event) =&gt; {
       } else {
         document.getElementById('signup-log').textContent = 'Flow was not completed or was cancelled.';
       }
-    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
+    }, { config_id: '1022897556912542', response_type: 'code', override_default_response_type: true, extras: {"version":"v4", "sessionInfoVersion":"3", "featureType":"whatsapp_business_app_onboarding", "setup":{"business":{"id":null,"name":null,"email":null,"phone":{"code":null,"number":null},"website":null,"address":{"streetAddress1":null,"streetAddress2":null,"city":null,"state":null,"zipPostal":null,"country":null},"timezone":null},"phone":{"displayName":null,"category":null,"description":null},"preVerifiedPhone":{"ids":null},"solutionID":null,"whatsAppBusinessAccount":{"ids":null}}} });
   }
 </script>
 <script src="main.js"></script>
